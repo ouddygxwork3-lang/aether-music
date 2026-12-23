@@ -44,6 +44,9 @@ jobs:
 
       - name: Install wasm-pack
         uses: jetli/wasm-pack-action@v0.4.0
+        with:
+          # Pinned: without a version, the action once installed v0.9.1, which cannot read our manifests.
+          version: "v0.15.2"
 
       - name: Setup Node.js 22
         uses: actions/setup-node@v4
