@@ -1,10 +1,6 @@
 import { act } from 'react';
-import { createRoot, type Root } from 'react-dom/client';
-import { MemoryRouter } from 'react-router-dom';
-import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { ToastContainer } from '../components/ToastContainer';
-import { LibraryProvider } from '../store/LibraryContext';
-import { SettingsProvider } from '../store/SettingsContext';
+import { afterEach, expect, test, vi } from 'vitest';
+import { cleanUpApp, clickButton, renderApp, stubAndroidApp, toasts } from '../test/androidApp';
 import { SettingsPage } from './SettingsPage';
 
 const track = { videoId: 'abc123', title: 'เพลงโปรด', artist: 'ศิลปิน' };
@@ -19,74 +15,16 @@ const responses: Record<string, unknown> = {
   '/api/settings': { language: 'en' },
 };
 
-let root: Root;
-let container: HTMLElement;
-
-beforeEach(async () => {
-  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-  vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
-    const body = responses[url.split('?')[0]];
-    return body ? Response.json(body) : new Response('{}', { status: 404 });
-  }));
-  localStorage.setItem('aether.settings.v1', JSON.stringify({ language: 'en' }));
-  container = document.body.appendChild(document.createElement('div'));
-  root = createRoot(container);
-});
-
-afterEach(async () => {
-  await act(async () => root.unmount());
-  container.remove();
-  localStorage.clear();
-  delete window.AetherNative;
-  vi.unstubAllGlobals();
-  vi.restoreAllMocks();
-});
-
-async function openSettings() {
-  await act(async () =>
-    root.render(
-      <MemoryRouter>
-        <SettingsProvider>
-          <LibraryProvider>
-            <SettingsPage />
-            <ToastContainer />
-          </LibraryProvider>
-        </SettingsProvider>
-      </MemoryRouter>
-    )
-  );
-}
-
-async function clickExport() {
-  const button = [...container.querySelectorAll('button')].find(
-    (b) => b.textContent === 'Export Full Backup JSON'
-  )!;
-  await act(async () => button.click());
-}
-
-const toasts = () => [...container.querySelectorAll('.fixed.top-4 span')].map((el) => el.textContent);
-
-function stubNative() {
-  const saveFile = vi.fn((_id: string, _name: string, _mime: string, _base64: string) => true);
-  window.AetherNative = {
-    saveFile,
-    getServerBaseUrl: () => '',
-    getRemoteServerUrl: () => '',
-    getAppInfo: () => '{}',
-    setSystemBarStyle() {},
-  } as unknown as typeof window.AetherNative;
-  return saveFile;
-}
+afterEach(cleanUpApp);
 
 test.each([
   ['saved', 'File saved'],
   ['cancelled', 'File not saved'],
   ['failed', 'Could not save the file'],
 ] as const)('in the app, "%s" is what decides the message', async (status, message) => {
-  const saveFile = stubNative();
-  await openSettings();
-  await clickExport();
+  const saveFile = stubAndroidApp();
+  await renderApp(<SettingsPage />, responses);
+  await clickButton('Export Full Backup JSON');
   await vi.waitFor(() => expect(saveFile).toHaveBeenCalledOnce());
   expect(toasts()).toEqual([]);
 
@@ -107,8 +45,8 @@ test('in a browser, the backup is still a normal download', async () => {
   vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
     downloads.push(`${this.href} ${this.download.replace(/\d/g, '0')}`);
   });
-  await openSettings();
-  await clickExport();
+  await renderApp(<SettingsPage />, responses);
+  await clickButton('Export Full Backup JSON');
   await vi.waitFor(() => expect(toasts()).toEqual(['Export Full Backup JSON']));
   expect(downloads).toEqual(['blob:backup aether-library-backup-0000-00-00.json']);
 });
