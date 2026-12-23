@@ -170,10 +170,15 @@ jobs:
           restore-keys: |
             gradle-${{ runner.os }}-
 
-      - name: Build signed release Android APK
+      - name: Run Android unit tests
         working-directory: android
         run: |
           chmod +x gradlew
+          ./gradlew testReleaseUnitTest --no-daemon
+
+      - name: Build signed release Android APK
+        working-directory: android
+        run: |
           ./gradlew assembleRelease --no-daemon
 
       - name: Verify APK signature, permissions & contents and compute SHA-256
