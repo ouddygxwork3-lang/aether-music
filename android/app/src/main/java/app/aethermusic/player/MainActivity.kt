@@ -26,6 +26,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -36,6 +37,7 @@ import androidx.core.view.WindowInsetsCompat
 import org.json.JSONObject
 import java.io.File
 import java.util.concurrent.Executors
+import kotlin.concurrent.thread
 
 /**
  * Full-screen edge-to-edge WebView host for Aether.
@@ -81,12 +83,14 @@ class MainActivity : AppCompatActivity() {
         ) = handlePlaybackStateUpdated(isPlaying, positionMs, durationMs, playbackSpeed)
         override fun onTransitioningChanged(transitioning: Boolean) = handleTransitioningChanged(transitioning)
         override fun onOpenBatteryOptimizationSettings() = openBatteryOptimizationSettings()
+        override fun onSaveFile(file: PendingFileSave) = startFileSave(file)
     }
 
     private var mainFrameLoadFailed = false
     private var activeTargetIsRemote = false
     private var pendingRemoteReloadRunnable: Runnable? = null
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
+    private var pendingFileSave: PendingFileSave? = null
 
     private val notificationPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -111,6 +115,29 @@ class MainActivity : AppCompatActivity() {
             null
         }
         callback.onReceiveValue(uris)
+    }
+
+    private val saveFileLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        val file = pendingFileSave
+        pendingFileSave = null
+        val uri = result.data?.data?.takeIf { result.resultCode == RESULT_OK }
+        val resolver = applicationContext.contentResolver
+        when {
+            uri == null -> file?.let { reportFileSave(it, "cancelled") }
+            // Android restarted the activity behind the picker, so the content is gone and the page that
+            // asked cannot be told. Without this message the user would think that the file was saved.
+            file == null -> {
+                Toast.makeText(this, R.string.save_interrupted, Toast.LENGTH_LONG).show()
+                thread(name = "aether-save-file") { DocumentFiles.deleteIfEmpty(resolver, uri) }
+            }
+            else -> thread(name = "aether-save-file") {
+                val saved = DocumentFiles.write(resolver, uri, file.bytes)
+                if (!saved) DocumentFiles.deleteIfEmpty(resolver, uri)
+                reportFileSave(file, if (saved) "saved" else "failed")
+            }
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -384,11 +411,12 @@ class MainActivity : AppCompatActivity() {
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
                 this@MainActivity.filePathCallback = filePathCallback
                 return try {
-                    val intent = fileChooserParams?.createIntent() ?: Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
-                        addCategory(Intent.CATEGORY_OPENABLE)
-                        type = "*/*"
-                    }
-                    fileChooserLauncher.launch(intent)
+                    fileChooserLauncher.launch(
+                        DocumentFiles.openIntent(
+                            acceptTypes = fileChooserParams?.acceptTypes,
+                            allowMultiple = fileChooserParams?.mode == FileChooserParams.MODE_OPEN_MULTIPLE,
+                        )
+                    )
                     true
                 } catch (_: Exception) {
                     this@MainActivity.filePathCallback = null
@@ -477,25 +505,23 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun dispatchMediaActionToJs(type: String, positionMs: Long?) {
-        mainHandler.post {
-            if (isDestroyed) return@post
-            val currentOrigin = currentWebViewOrigin ?: return@post
-            val trusted = (localPort in 1..65535 && currentOrigin == "http://127.0.0.1:$localPort") ||
-                (PlaybackBridge.activeRemoteOrigin != null && currentOrigin == PlaybackBridge.activeRemoteOrigin)
-            if (!trusted) return@post
-
-            val payload = JSONObject().apply {
-                put("type", type)
-                if (positionMs != null) {
-                    put("positionMs", positionMs.coerceAtLeast(0L))
-                }
+        val payload = JSONObject().apply {
+            put("type", type)
+            if (positionMs != null) {
+                put("positionMs", positionMs.coerceAtLeast(0L))
             }
-            val script = "window.__aetherMediaAction && window.__aetherMediaAction($payload);"
-            webView.evaluateJavascript(script, null)
         }
+        callTrustedPage("__aetherMediaAction", payload)
     }
 
-    private fun dispatchAppVisibilityToJs(visible: Boolean) {
+    private fun dispatchAppVisibilityToJs(visible: Boolean) = callTrustedPage("__aetherAppVisibility", visible)
+
+    private fun reportFileSave(file: PendingFileSave, status: String) {
+        val payload = JSONObject().put("requestId", file.requestId).put("status", status)
+        callTrustedPage("__aetherFileSaveResult", payload)
+    }
+
+    private fun callTrustedPage(function: String, argument: Any) {
         mainHandler.post {
             if (isDestroyed) return@post
             val currentOrigin = currentWebViewOrigin ?: return@post
@@ -503,8 +529,7 @@ class MainActivity : AppCompatActivity() {
                 (PlaybackBridge.activeRemoteOrigin != null && currentOrigin == PlaybackBridge.activeRemoteOrigin)
             if (!trusted) return@post
 
-            val script = "window.__aetherAppVisibility && window.__aetherAppVisibility($visible);"
-            webView.evaluateJavascript(script, null)
+            webView.evaluateJavascript("window.$function && window.$function($argument);", null)
         }
     }
 
@@ -603,6 +628,21 @@ class MainActivity : AppCompatActivity() {
             applicationContext,
             shouldPromoteForeground = updated.isPlaying || updated.isTransitioning,
         )
+    }
+
+    private fun startFileSave(file: PendingFileSave) {
+        if (pendingFileSave != null) {
+            // A double tap: the picker for the first request is already open.
+            reportFileSave(file, "cancelled")
+            return
+        }
+        pendingFileSave = file
+        try {
+            saveFileLauncher.launch(DocumentFiles.createIntent(file))
+        } catch (_: Exception) {
+            pendingFileSave = null
+            reportFileSave(file, "failed")
+        }
     }
 
     private fun openBatteryOptimizationSettings() {

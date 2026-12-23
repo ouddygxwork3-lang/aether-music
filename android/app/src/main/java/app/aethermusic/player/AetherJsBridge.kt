@@ -10,6 +10,7 @@ import android.view.HapticFeedbackConstants
 import android.view.View
 import android.webkit.JavascriptInterface
 import org.json.JSONObject
+import java.util.Base64
 import java.util.Locale
 
 internal interface NativeBridgeHost {
@@ -27,6 +28,7 @@ internal interface NativeBridgeHost {
     )
     fun onTransitioningChanged(transitioning: Boolean)
     fun onOpenBatteryOptimizationSettings()
+    fun onSaveFile(file: PendingFileSave)
 }
 
 /**
@@ -38,6 +40,11 @@ class AetherJsBridge internal constructor(
     private val appContext: Context,
     private val host: NativeBridgeHost,
 ) {
+    private companion object {
+        /** About 48 MB of content, so that a runaway page cannot exhaust the heap. */
+        const val MAX_SAVE_BASE64_LENGTH = 64 * 1024 * 1024
+    }
+
     private val mainHandler = Handler(Looper.getMainLooper())
 
     private fun isTrustedOrigin(): Boolean {
@@ -205,6 +212,33 @@ class AetherJsBridge internal constructor(
                 // Ignore if no share target exists
             }
         }
+    }
+
+    /**
+     * Lets the user choose where to save a file and writes it there. The outcome goes to
+     * `window.__aetherFileSaveResult({ requestId, status })`, with status "saved", "cancelled" or
+     * "failed". Returns false if the request was refused; no outcome follows then.
+     */
+    @JavascriptInterface
+    fun saveFile(requestId: String?, fileName: String?, mimeType: String?, base64Data: String?): Boolean {
+        if (!isTrustedOrigin()) return false
+        if (requestId.isNullOrEmpty() || requestId.length > 64) return false
+        if (base64Data == null || base64Data.length > MAX_SAVE_BASE64_LENGTH) return false
+        val bytes = try {
+            Base64.getDecoder().decode(base64Data)
+        } catch (_: IllegalArgumentException) {
+            return false
+        }
+        val file = PendingFileSave(
+            requestId = requestId,
+            fileName = DocumentFiles.safeName(fileName),
+            mimeType = DocumentFiles.safeMimeType(mimeType),
+            bytes = bytes,
+        )
+        mainHandler.post {
+            host.onSaveFile(file)
+        }
+        return true
     }
 
     @JavascriptInterface

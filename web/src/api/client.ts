@@ -60,7 +60,7 @@ function buildUrl(path: string, params?: Record<string, string | number | boolea
   return `${base}${path}${qs ? `?${qs}` : ''}`;
 }
 
-async function request<T>(path: string, init?: RequestInit, params?: Record<string, string | number | boolean | null | undefined>): Promise<T> {
+async function send(path: string, init?: RequestInit, params?: Record<string, string | number | boolean | null | undefined>): Promise<Response> {
   const url = buildUrl(path, params);
   const res = await fetch(url, {
     ...init,
@@ -91,7 +91,11 @@ async function request<T>(path: string, init?: RequestInit, params?: Record<stri
     throw new ApiError(res.status, code, message, retryable);
   }
 
-  return (await res.json()) as T;
+  return res;
+}
+
+async function request<T>(path: string, init?: RequestInit, params?: Record<string, string | number | boolean | null | undefined>): Promise<T> {
+  return (await (await send(path, init, params)).json()) as T;
 }
 
 /**
@@ -273,6 +277,8 @@ export const api = {
     ),
   getPlaylistExportUrl: (id: string, format: 'json' | 'm3u8') =>
     buildUrl(`/api/library/playlists/${encodeURIComponent(id)}/export`, { format }),
+  exportPlaylist: async (id: string, format: 'json' | 'm3u8'): Promise<Blob> =>
+    (await send(`/api/library/playlists/${encodeURIComponent(id)}/export`, undefined, { format })).blob(),
   importPlaylist: (format: 'json' | 'm3u8', content: string, name?: string) =>
     request<{ playlist: PlaylistDetail; importedCount: number; skippedCount: number }>(
       '/api/library/playlists/import',

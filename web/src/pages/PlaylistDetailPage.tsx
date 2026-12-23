@@ -19,6 +19,7 @@ import { usePlayer } from '../store/PlayerContext';
 import { useLibrary } from '../store/LibraryContext';
 import { useSettings } from '../store/SettingsContext';
 import { ArtworkImage } from '../components/ArtworkImage';
+import { PlaylistExportLink } from '../components/PlaylistExportLink';
 import { TrackRow } from '../components/TrackRow';
 import { formatDuration } from '../lib/format';
 
@@ -224,23 +225,23 @@ export const PlaylistDetailPage: React.FC = () => {
                 </>
               )}
 
-              <a
-                href={api.getPlaylistExportUrl(playlist.id, 'json')}
-                download
+              <PlaylistExportLink
+                playlist={playlist}
+                format="json"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--bg-surface-2)] text-xs font-semibold hover:bg-[var(--bg-surface-3)]"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{t('library.exportJson')}</span>
-              </a>
+              </PlaylistExportLink>
 
-              <a
-                href={api.getPlaylistExportUrl(playlist.id, 'm3u8')}
-                download
+              <PlaylistExportLink
+                playlist={playlist}
+                format="m3u8"
                 className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full bg-[var(--bg-surface-2)] text-xs font-semibold hover:bg-[var(--bg-surface-3)]"
               >
                 <Download className="w-3.5 h-3.5" />
                 <span>{t('library.exportM3u8')}</span>
-              </a>
+              </PlaylistExportLink>
 
               <button
                 type="button"

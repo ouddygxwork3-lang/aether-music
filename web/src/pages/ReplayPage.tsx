@@ -18,6 +18,7 @@ import { usePlayer } from '../store/PlayerContext';
 import { useLibrary } from '../store/LibraryContext';
 import { ArtworkImage } from '../components/ArtworkImage';
 import { formatMinutes } from '../lib/format';
+import { saveFile } from '../lib/saveFile';
 
 type Period = 'all' | 'year' | 'month';
 
@@ -164,13 +165,9 @@ export const ReplayPage: React.FC = () => {
 
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png', 1));
     if (!blob) return;
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `Aether-Replay-${period}.png`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    showToast(t('replay.sharePoster'), 'success');
+    await saveFile(blob, `Aether-Replay-${period}.png`, 'replay.sharePoster', (key, tone) =>
+      showToast(t(key), tone)
+    );
   };
 
   const totalSlides = 5;

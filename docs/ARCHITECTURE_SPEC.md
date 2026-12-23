@@ -880,6 +880,11 @@ export interface AetherNativeBridge {
   setSystemBarStyle(darkIcons: boolean): void;
   /** Opens native Android share sheet for a track. */
   shareTrack(title: string, artist: string, url: string): void;
+  /**
+   * Saves a file where the user chooses (`ACTION_CREATE_DOCUMENT`; zero extra permissions required), because the WebView
+   * drops `<a download>` clicks. The outcome arrives in `window.__aetherFileSaveResult`; false means refused, no outcome follows.
+   */
+  saveFile?(requestId: string, fileName: string, mimeType: string, base64Data: string): boolean;
   /** Returns JSON string: { platform: "android", versionName, versionCode, localPort, remoteServerUrl } */
   getAppInfo(): string;
 }
@@ -913,6 +918,7 @@ declare global {
     AetherNative?: AetherNativeBridge;
     __aetherMediaAction?: (action: AetherMediaAction) => void;
     __aetherAppVisibility?: (visible: boolean) => void;
+    __aetherFileSaveResult?: (result: { requestId: string; status: "saved" | "cancelled" | "failed" }) => void;
   }
 }
 ```

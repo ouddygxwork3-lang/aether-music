@@ -20,7 +20,7 @@ import {
 import { api } from '../api/client';
 import { ACCENT_PRESETS, useSettings } from '../store/SettingsContext';
 import { useLibrary } from '../store/LibraryContext';
-import type { AudioQuality, ThemeMode } from '../types/api';
+import type { AppSettings, AudioQuality, ThemeMode } from '../types/api';
 import {
   getNativeAppInfo,
   getRemoteServerUrl,
@@ -30,6 +30,7 @@ import {
   setRemoteServerUrl,
   subscribeAppVisibility,
 } from '../bridge/android';
+import { saveFile } from '../lib/saveFile';
 import { APP_VERSION } from '../lib/version';
 
 const TRANSLATION_LANGS = [
@@ -41,6 +42,8 @@ const TRANSLATION_LANGS = [
   { code: 'es', label: 'Español' },
   { code: 'fr', label: 'Français' },
 ];
+
+const BACKUP_FORMAT = 'aether-backup-v1';
 
 export const SettingsPage: React.FC = () => {
   const { settings, resolvedTheme, updateSettings, health, serverOnline, refreshHealth, t } =
@@ -82,21 +85,18 @@ export const SettingsPage: React.FC = () => {
       const detailedPlaylists = await Promise.all(
         playlists.map((p) => api.getPlaylist(p.id).then((r) => r.playlist))
       );
+      // The server sends this secret along with the settings; a backup file gets copied and shared.
+      const { translateApiKey: _secret, ...safeSettings } = settings as AppSettings & { translateApiKey?: string };
       const payload = {
-        format: 'aether-backup-v1',
+        format: BACKUP_FORMAT,
         exportedAt: new Date().toISOString(),
-        settings,
+        settings: safeSettings,
         likes: likedTracks,
         playlists: detailedPlaylists,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `aether-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast(t('settings.backup.export'), 'success');
+      const fileName = `aether-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      await saveFile(blob, fileName, 'settings.backup.export', (key, tone) => showToast(t(key), tone));
     } catch {
       showToast('Failed to export backup', 'error');
     }
@@ -106,30 +106,33 @@ export const SettingsPage: React.FC = () => {
     const file = e.target.files?.[0];
     e.target.value = '';
     if (!file) return;
-    try {
-      const parsed = JSON.parse(await file.text());
-      if (parsed.settings) {
-        updateSettings(parsed.settings, true);
+    const backup = await file.text().then(JSON.parse).catch(() => null);
+    if (backup?.format !== BACKUP_FORMAT) {
+      showToast(t('settings.backup.invalid'), 'error');
+      return;
+    }
+    if (backup.settings) {
+      updateSettings(backup.settings, true);
+    }
+    let failed = 0;
+    for (const track of Array.isArray(backup.likes) ? backup.likes : []) {
+      await api.likeTrack(track).catch(() => failed++);
+    }
+    for (const pl of Array.isArray(backup.playlists) ? backup.playlists : []) {
+      try {
+        const tracks = (pl.tracks ?? []).map((entry: { track?: unknown }) => entry.track ?? entry);
+        const { playlist } = await api.createPlaylist(pl.name, pl.description || '', tracks);
+        // The server leaves out songs it does not accept without calling it an error.
+        failed += tracks.length - playlist.tracks.length;
+      } catch {
+        failed++;
       }
-      if (Array.isArray(parsed.likes)) {
-        for (const tr of parsed.likes) {
-          await api.likeTrack(tr).catch(() => undefined);
-        }
-      }
-      if (Array.isArray(parsed.playlists)) {
-        for (const pl of parsed.playlists) {
-          const tracks = Array.isArray(pl.tracks)
-            ? pl.tracks.map((entry: { track?: unknown }) => entry.track ?? entry)
-            : [];
-          if (pl.name) {
-            await api.createPlaylist(pl.name, pl.description || '', tracks).catch(() => undefined);
-          }
-        }
-      }
-      await refreshAll();
+    }
+    await refreshAll();
+    if (failed > 0) {
+      showToast(`${t('settings.backup.partial')} (${failed})`, 'error');
+    } else {
       showToast(t('settings.backup.restored'), 'success');
-    } catch {
-      showToast('Invalid backup JSON file', 'error');
     }
   };
 

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { X, Download, Check, Sparkles } from 'lucide-react';
 import type { LyricLine, SwirlPalette, Track } from '../types/api';
 import { artworkProxyUrl } from '../api/client';
+import { saveFile } from '../lib/saveFile';
 import { useSettings } from '../store/SettingsContext';
 import { useLibrary } from '../store/LibraryContext';
 
@@ -231,14 +232,10 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
         exportCanvas.toBlob((b) => resolve(b), 'image/png', 1)
       );
       if (!blob) throw new Error('PNG render failed');
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
       const safeName = `${track.artist}-${track.title}`.replace(/[^a-zA-Z0-9\u0E00-\u0E7F-_]+/g, '_');
-      a.href = url;
-      a.download = `Aether-Lyrics-${safeName.slice(0, 48)}.png`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast(t('player.downloadCard'), 'success');
+      await saveFile(blob, `Aether-Lyrics-${safeName.slice(0, 48)}.png`, 'player.downloadCard', (key, tone) =>
+        showToast(t(key), tone)
+      );
     } catch {
       showToast('Failed to export lyric card', 'error');
     } finally {
