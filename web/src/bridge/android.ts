@@ -15,8 +15,11 @@ export interface AetherNativeBridge {
   haptic(kind: 'tick' | 'select' | 'toggle' | 'heavy'): void;
   setSystemBarStyle(darkIcons: boolean): void;
   shareTrack(title: string, artist: string, url: string): void;
+  saveFile?(requestId: string, fileName: string, mimeType: string, base64Data: string): boolean;
   getAppInfo(): string;
 }
+
+export type NativeSaveStatus = 'saved' | 'cancelled' | 'failed';
 
 export interface NativeMetadataPayload {
   videoId: string;
@@ -55,6 +58,7 @@ declare global {
     AetherNative?: AetherNativeBridge;
     __aetherMediaAction?: (action: AetherMediaAction) => void;
     __aetherAppVisibility?: (visible: boolean) => void;
+    __aetherFileSaveResult?: (result: { requestId: string; status: NativeSaveStatus }) => void;
   }
 }
 
@@ -62,6 +66,8 @@ type MediaActionListener = (action: AetherMediaAction) => void;
 type VisibilityListener = (visible: boolean) => void;
 const listeners = new Set<MediaActionListener>();
 const visibilityListeners = new Set<VisibilityListener>();
+const pendingSaves = new Map<string, (status: NativeSaveStatus) => void>();
+let saveCounter = 0;
 let nativeAppVisible = true;
 let lastEmittedVisible = true;
 let domVisibilityBound = false;
@@ -98,6 +104,11 @@ function ensureGlobalReceiver() {
     window.__aetherAppVisibility = (visible: boolean) => {
       nativeAppVisible = Boolean(visible);
       notifyVisibilityListeners();
+    };
+    window.__aetherFileSaveResult = ({ requestId, status }) => {
+      const settle = pendingSaves.get(requestId);
+      pendingSaves.delete(requestId);
+      settle?.(status === 'saved' || status === 'cancelled' ? status : 'failed');
     };
   }
   if (!domVisibilityBound && typeof document !== 'undefined') {
@@ -277,6 +288,35 @@ export function isNativeBatteryUnrestricted(): boolean | null {
     // ignore
   }
   return null;
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result).split(',', 2)[1] ?? '');
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+/**
+ * Asks the app to save a file where the user chooses (the WebView drops `<a download>` clicks).
+ * Resolves 'saved' only after the app has written the file.
+ */
+export async function saveNativeFile(blob: Blob, fileName: string): Promise<NativeSaveStatus> {
+  // The timestamp keeps a late answer to a page that was reloaded from settling a new request.
+  const requestId = `${Date.now()}-${++saveCounter}`;
+  try {
+    const base64 = await blobToBase64(blob);
+    return await new Promise<NativeSaveStatus>((resolve) => {
+      pendingSaves.set(requestId, resolve);
+      if (!window.AetherNative?.saveFile?.(requestId, fileName, blob.type, base64)) resolve('failed');
+    });
+  } catch {
+    return 'failed';
+  } finally {
+    pendingSaves.delete(requestId);
+  }
 }
 
 export async function shareNativeOrWeb(title: string, artist: string, url: string): Promise<boolean> {

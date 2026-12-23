@@ -181,6 +181,11 @@ export const en = {
   'settings.backup.import': 'Restore Backup JSON',
   'settings.backup.restored': 'Backup restored successfully',
 
+  // Saving files in the Android app
+  'file.saved': 'File saved',
+  'file.cancelled': 'File not saved',
+  'file.failed': 'Could not save the file',
+
   // Download APK Hub
   'download.title': 'Get Aether for Android',
   'download.subtitle': 'Full Rust engine embedded on-device with native MediaSession & Liquid Glass UI.',

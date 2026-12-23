@@ -183,6 +183,11 @@ export const th: Record<TranslationKey, string> = {
   'settings.backup.import': 'กู้คืนข้อมูลจาก JSON',
   'settings.backup.restored': 'กู้คืนข้อมูลสำเร็จแล้ว',
 
+  // Saving files in the Android app
+  'file.saved': 'บันทึกไฟล์แล้ว',
+  'file.cancelled': 'ยังไม่ได้บันทึกไฟล์',
+  'file.failed': 'บันทึกไฟล์ไม่สำเร็จ',
+
   // Download APK Hub
   'download.title': 'ดาวน์โหลด Aether สำหรับ Android',
   'download.subtitle': 'มาพร้อมเอนจิน Rust ในตัว รองรับ MediaSession พื้นหลัง และดีไซน์ Liquid Glass เต็มรูปแบบ',

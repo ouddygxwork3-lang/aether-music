@@ -30,6 +30,7 @@ import {
   setRemoteServerUrl,
   subscribeAppVisibility,
 } from '../bridge/android';
+import { saveFile } from '../lib/saveFile';
 
 const TRANSLATION_LANGS = [
   { code: 'th', label: 'ไทย (Thai)' },
@@ -89,13 +90,8 @@ export const SettingsPage: React.FC = () => {
         playlists: detailedPlaylists,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `aether-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
-      showToast(t('settings.backup.export'), 'success');
+      const fileName = `aether-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      await saveFile(blob, fileName, 'settings.backup.export', (key, tone) => showToast(t(key), tone));
     } catch {
       showToast('Failed to export backup', 'error');
     }
