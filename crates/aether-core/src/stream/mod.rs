@@ -1,4 +1,5 @@
 pub mod chunked;
+mod keyed_lock;
 pub mod resolver;
 
 pub use chunked::{
