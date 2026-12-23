@@ -22,8 +22,22 @@ if ([string]::IsNullOrWhiteSpace($DataDir)) {
     $DataDir = Join-Path $ProjectRoot "data"
 }
 
-if (-not (Test-Path $ServerExe)) {
-    Write-Host "[Aether] Release server not found at: $ServerExe" -ForegroundColor Yellow
+if ($Password) {
+    $env:AETHER_PASSWORD = $Password
+}
+# Builds made before the login feature ignore the password and would start an open server.
+$NeedsLogin  = -not [string]::IsNullOrWhiteSpace($env:AETHER_PASSWORD)
+$BuildServer = -not (Test-Path $ServerExe)
+if ($NeedsLogin -and -not $BuildServer) {
+    $BuildServer = -not ((& $ServerExe --help) -match "AETHER_PASSWORD")
+}
+$BuildWeb = -not (Test-Path $WebIndex)
+if ($NeedsLogin -and -not $BuildWeb) {
+    $BuildWeb = -not (Select-String -Path (Join-Path $WebDistDir "assets\*.js") -Pattern "/api/auth/login" -SimpleMatch -Quiet)
+}
+
+if ($BuildServer) {
+    Write-Host "[Aether] Release server is missing or too old: $ServerExe" -ForegroundColor Yellow
     if (Test-Path $EnvScript) {
         . $EnvScript
     }
@@ -39,8 +53,8 @@ if (-not (Test-Path $ServerExe)) {
     }
 }
 
-if (-not (Test-Path $WebIndex)) {
-    Write-Host "[Aether] Compiled Web UI not found at: $WebDistDir" -ForegroundColor Yellow
+if ($BuildWeb) {
+    Write-Host "[Aether] Compiled Web UI is missing or too old: $WebDistDir" -ForegroundColor Yellow
     if (Test-Path $EnvScript) {
         . $EnvScript
     }
@@ -81,9 +95,6 @@ $env:AETHER_PORT     = "$Port"
 $env:AETHER_WEB_DIR  = $WebDistDir
 $env:AETHER_DATA_DIR = $DataDir
 $env:AETHER_APK_DIR  = $ApkDir
-if ($Password) {
-    $env:AETHER_PASSWORD = $Password
-}
 if (-not $env:RUST_LOG) {
     $env:RUST_LOG = "aether_server=info,aether_core=info"
 }

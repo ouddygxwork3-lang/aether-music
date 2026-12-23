@@ -71,6 +71,7 @@ A server that listens on `0.0.0.0` (the default for `start-web.ps1` and Docker) 
 docker run -d --name aether -p 8765:8765 -v aether_data:/data -e AETHER_PASSWORD="<password>" aether-music
 ```
 
+- Updating an existing copy? Rebuild before relying on the password: run `docker build` again, or let `start-web.ps1` do it (it rebuilds when it finds a build without login support).
 - `/download`, the APK itself and `/api/health` stay public so a phone can still install the app from the QR code.
 - Sessions last 30 days and are kept in memory: restarting the server signs everyone out.
 - Plain HTTP on a LAN is not encrypted. To reach the server from the internet, put it behind an HTTPS reverse proxy that keeps the original `Host` header (nginx: `proxy_set_header Host $http_host;`).
