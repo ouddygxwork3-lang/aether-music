@@ -30,6 +30,7 @@ import {
   setRemoteServerUrl,
   subscribeAppVisibility,
 } from '../bridge/android';
+import { APP_VERSION } from '../lib/version';
 
 const TRANSLATION_LANGS = [
   { code: 'th', label: 'ไทย (Thai)' },
@@ -440,7 +441,7 @@ export const SettingsPage: React.FC = () => {
           </div>
           <div className="rounded-[14px] bg-[var(--bg-surface-2)] p-3">
             <p className="text-[var(--text-muted)]">Engine Version</p>
-            <p className="font-mono font-bold mt-0.5">v{health?.version || '1.0.1'}</p>
+            <p className="font-mono font-bold mt-0.5">v{health?.version || APP_VERSION}</p>
           </div>
         </div>
 

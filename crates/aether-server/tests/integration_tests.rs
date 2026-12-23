@@ -250,6 +250,7 @@ async fn server_endpoints_security_library_local_and_apk_e2e() {
     assert_eq!(apk_info["available"], true);
     assert_eq!(apk_info["sizeBytes"], fake_apk_bytes.len() as u64);
     assert_eq!(apk_info["version"], "1.0.1");
+    assert_eq!(apk_info["versionCode"], 10_001);
 
     let apk_dl = http
         .get(format!("{base}/api/apk/download"))

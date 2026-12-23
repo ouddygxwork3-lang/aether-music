@@ -50,6 +50,10 @@ jobs:
           TARGET: ${{ inputs.target_commitish }}
         run: |
           ls -lh release-assets
+          if [ ! -f "release-assets/Aether-${TAG}-arm64-v8a.apk" ]; then
+            echo "::error::Tag ${TAG} does not match the APK in this run. Bump the version in Cargo.toml or fix the tag."
+            exit 1
+          fi
           (cd release-assets && sha256sum -c *.sha256)
           scripts/verify-apk-cert.sh release-assets/*.apk
           if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then

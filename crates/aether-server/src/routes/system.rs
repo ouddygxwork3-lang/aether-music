@@ -17,6 +17,10 @@ use sha2::{Digest, Sha256};
 
 use crate::{detect_lan_ip, ApiResult, AppState, CachedApkMeta};
 
+const VERSION: &str = env!("CARGO_PKG_VERSION");
+const DEFAULT_APK_STEM: &str = concat!("Aether-v", env!("CARGO_PKG_VERSION"), "-arm64-v8a");
+const DEFAULT_APK_NAME: &str = concat!("Aether-v", env!("CARGO_PKG_VERSION"), "-arm64-v8a.apk");
+
 pub async fn health(State(state): State<AppState>) -> ApiResult<Json<HealthResponse>> {
     let apk_available = inspect_apk(&state).await.is_some();
     let platform = if state.config.is_android || cfg!(target_os = "android") {
@@ -29,7 +33,7 @@ pub async fn health(State(state): State<AppState>) -> ApiResult<Json<HealthRespo
     Ok(Json(HealthResponse {
         status: "ok".to_string(),
         app: "aether".to_string(),
-        version: env!("CARGO_PKG_VERSION").to_string(),
+        version: VERSION.to_string(),
         uptime_seconds: state.started_at.elapsed().as_secs(),
         platform,
         os: std::env::consts::OS.to_string(),
@@ -81,8 +85,8 @@ pub async fn apk_info(State(state): State<AppState>) -> ApiResult<Json<ApkInfoRe
 
     Ok(Json(ApkInfoResponse {
         available: false,
-        version: env!("CARGO_PKG_VERSION").to_string(),
-        version_code: 2,
+        version: VERSION.to_string(),
+        version_code: version_code_of(VERSION).unwrap_or_default(),
         file_name: None,
         size_bytes: None,
         sha256: None,
@@ -106,7 +110,7 @@ pub async fn apk_download(State(state): State<AppState>) -> ApiResult<Response> 
 
     let safe_name = sanitize_download_filename(
         meta.file_name.trim_end_matches(".apk"),
-        "Aether-v1.0.1-arm64-v8a",
+        DEFAULT_APK_STEM,
     );
     let disp = format!("attachment; filename=\"{safe_name}.apk\"");
     let stream = open_local_range_stream(meta.path, 0, meta.size_bytes - 1).await?;
@@ -120,7 +124,11 @@ pub async fn apk_download(State(state): State<AppState>) -> ApiResult<Response> 
         .header(
             header::CONTENT_DISPOSITION,
             HeaderValue::from_str(&disp).unwrap_or_else(|_| {
-                HeaderValue::from_static("attachment; filename=\"Aether-v1.0.1-arm64-v8a.apk\"")
+                HeaderValue::from_static(concat!(
+                    "attachment; filename=\"Aether-v",
+                    env!("CARGO_PKG_VERSION"),
+                    "-arm64-v8a.apk\""
+                ))
             }),
         )
         .header(header::CONTENT_LENGTH, meta.size_bytes.to_string())
@@ -165,11 +173,14 @@ pub async fn inspect_apk(state: &AppState) -> Option<CachedApkMeta> {
     let file_name = candidate
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or("Aether-v1.0.1-arm64-v8a.apk")
+        .unwrap_or(DEFAULT_APK_NAME)
         .to_string();
 
     let version = extract_version_from_filename(&file_name)
-        .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_string());
+        .unwrap_or_else(|| VERSION.to_string());
+    let version_code = version_code_of(&version)
+        .or_else(|| version_code_of(VERSION))
+        .unwrap_or_default();
     let modified_iso = modified
         .map(|st| DateTime::<Utc>::from(st).to_rfc3339())
         .unwrap_or_else(|| Utc::now().to_rfc3339());
@@ -181,7 +192,7 @@ pub async fn inspect_apk(state: &AppState) -> Option<CachedApkMeta> {
         modified,
         sha256,
         version,
-        version_code: 2,
+        version_code,
         modified_iso,
     };
 
@@ -246,5 +257,32 @@ fn extract_version_from_filename(name: &str) -> Option<String> {
         Some(ver)
     } else {
         None
+    }
+}
+
+/// Android `versionCode` for a `major.minor.patch` version (same formula as `build.gradle.kts`).
+fn version_code_of(version: &str) -> Option<u32> {
+    let parts: Vec<u32> = version
+        .split('.')
+        .map(|p| p.parse().ok())
+        .collect::<Option<_>>()?;
+    let &[major, minor, patch] = parts.as_slice() else {
+        return None;
+    };
+    major
+        .checked_mul(10_000)?
+        .checked_add(minor.checked_mul(100)?)?
+        .checked_add(patch)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn version_code_matches_the_android_formula() {
+        assert_eq!(version_code_of("1.0.1"), Some(10_001));
+        assert_eq!(version_code_of("2.13.4"), Some(21_304));
+        assert_eq!(version_code_of("1.0"), None);
     }
 }

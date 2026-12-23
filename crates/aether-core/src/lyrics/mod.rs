@@ -18,7 +18,11 @@ pub struct LyricsService {
 impl LyricsService {
     pub fn new(db: Database) -> Result<Self> {
         let http = reqwest::Client::builder()
-            .user_agent("AetherMusic/1.0.0 (https://github.com/aether-music)")
+            .user_agent(concat!(
+                "AetherMusic/",
+                env!("CARGO_PKG_VERSION"),
+                " (https://github.com/ouddygxwork3-lang/aether-music)"
+            ))
             .timeout(std::time::Duration::from_secs(12))
             .connect_timeout(std::time::Duration::from_secs(5))
             .build()?;
