@@ -182,6 +182,8 @@ export const th: Record<TranslationKey, string> = {
   'settings.backup.export': 'ส่งออกข้อมูลสำรอง JSON',
   'settings.backup.import': 'กู้คืนข้อมูลจาก JSON',
   'settings.backup.restored': 'กู้คืนข้อมูลสำเร็จแล้ว',
+  'settings.backup.partial': 'กู้คืนไม่สำเร็จบางรายการ',
+  'settings.backup.invalid': 'ไฟล์นี้ไม่ใช่ข้อมูลสำรองของ Aether',
 
   // Saving files in the Android app
   'file.saved': 'บันทึกไฟล์แล้ว',

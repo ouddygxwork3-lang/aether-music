@@ -180,6 +180,8 @@ export const en = {
   'settings.backup.export': 'Export Full Backup JSON',
   'settings.backup.import': 'Restore Backup JSON',
   'settings.backup.restored': 'Backup restored successfully',
+  'settings.backup.partial': 'Some items could not be restored',
+  'settings.backup.invalid': 'This is not an Aether backup file',
 
   // Saving files in the Android app
   'file.saved': 'File saved',
