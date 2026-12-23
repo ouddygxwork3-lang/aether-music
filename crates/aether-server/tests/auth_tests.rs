@@ -75,8 +75,18 @@ async fn login_issues_a_working_session() {
 
     let cookie = set_cookie.split(';').next().unwrap();
     let among_others = format!("a=1; {cookie}; b=2");
-    assert_eq!(get(&s, "/api/library/likes", Some(&among_others)).await.status(), 200);
-    assert_eq!(get(&s, "/api/library/likes", Some("aether_session=forged")).await.status(), 401);
+    assert_eq!(
+        get(&s, "/api/library/likes", Some(&among_others))
+            .await
+            .status(),
+        200
+    );
+    assert_eq!(
+        get(&s, "/api/library/likes", Some("aether_session=forged"))
+            .await
+            .status(),
+        401
+    );
 }
 
 #[tokio::test]
@@ -88,5 +98,9 @@ async fn hanging_up_does_not_skip_the_wrong_password_delay() {
         let _ = tokio::time::timeout(Duration::from_millis(100), login(&s, "wrong")).await;
     }
     assert_eq!(login(&s, PASSWORD).await.status(), 200);
-    assert!(started.elapsed() >= Duration::from_millis(500), "{:?}", started.elapsed());
+    assert!(
+        started.elapsed() >= Duration::from_millis(500),
+        "{:?}",
+        started.elapsed()
+    );
 }

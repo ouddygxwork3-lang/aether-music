@@ -27,7 +27,11 @@ pub async fn spawn_with(password: Option<&str>) -> TestServer {
     let root = std::env::temp_dir().join(format!("aether_srv_{}", Uuid::new_v4()));
     let web_dir = root.join("web");
     std::fs::create_dir_all(&web_dir).unwrap();
-    std::fs::write(web_dir.join("index.html"), "<html><body>Aether SPA</body></html>").unwrap();
+    std::fs::write(
+        web_dir.join("index.html"),
+        "<html><body>Aether SPA</body></html>",
+    )
+    .unwrap();
 
     let config = ServerConfig {
         data_dir: root.join("data"),
