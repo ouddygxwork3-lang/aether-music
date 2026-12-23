@@ -11,6 +11,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.Looper
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebView
@@ -108,6 +109,21 @@ class MainActivityFilesTest {
         val picker = nextPicker()
         assertEquals("_a_b_c.png", picker.getStringExtra(Intent.EXTRA_TITLE))
         assertEquals("application/octet-stream", picker.type)
+    }
+
+    @Test
+    fun usesTheDevicesOwnTypeForTheExtension() {
+        shadowOf(MimeTypeMap.getSingleton()).addExtensionMimeTypeMapping("m3u8", "application/x-device-m3u8")
+        save("r7", "เพลงโปรด.M3U8", "audio/x-mpegurl; charset=utf-8", "#EXTM3U")
+        val picker = nextPicker()
+        assertEquals("เพลงโปรด.M3U8", picker.getStringExtra(Intent.EXTRA_TITLE))
+        assertEquals("application/x-device-m3u8", picker.type)
+    }
+
+    @Test
+    fun dropsParametersFromAnUnmappedType() {
+        save("r8", "list.unmapped", "audio/x-mpegurl; charset=utf-8", "#EXTM3U")
+        assertEquals("audio/x-mpegurl", nextPicker().type)
     }
 
     @Test

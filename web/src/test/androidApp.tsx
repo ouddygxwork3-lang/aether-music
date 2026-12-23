@@ -9,13 +9,25 @@ import { SettingsProvider } from '../store/SettingsContext';
 let root: Root | null = null;
 export let container: HTMLElement;
 
-/** Renders inside the real providers, in English, with `responses` standing in for the server. */
+type Handler = (init?: RequestInit) => Response;
+
+/**
+ * Renders inside the real providers, in English. `responses` stands in for the server: the JSON to
+ * answer with for each path, or a function that builds the answer.
+ */
 export async function renderApp(ui: ReactNode, responses: Record<string, unknown> = {}) {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
   vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
-  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+  vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
     const body = responses[url.split('?')[0]];
-    return body ? Response.json(body) : new Response('{}', { status: 404 });
+    const answer =
+      typeof body === 'function'
+        ? (body as Handler)(init)
+        : Response.json(body ?? {}, { status: body ? 200 : 404 });
+    // Node's Response makes Node Blobs, which jsdom's FileReader refuses. A browser has one Blob.
+    answer.blob = async () =>
+      new Blob([await answer.arrayBuffer()], { type: answer.headers.get('content-type') ?? '' });
+    return answer;
   }));
   localStorage.setItem('aether.settings.v1', JSON.stringify({ language: 'en' }));
   container = document.body.appendChild(document.createElement('div'));

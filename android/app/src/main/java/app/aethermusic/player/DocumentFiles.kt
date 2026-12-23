@@ -5,6 +5,8 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.DocumentsContract
 import android.provider.OpenableColumns
+import android.webkit.MimeTypeMap
+import java.util.Locale
 
 /** A file the page asked to save, kept in memory while the user picks where it goes. */
 internal class PendingFileSave(
@@ -28,7 +30,10 @@ internal object DocumentFiles {
 
     fun createIntent(file: PendingFileSave): Intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
         addCategory(Intent.CATEGORY_OPENABLE)
-        type = file.mimeType
+        // The picker adds an extension ("list.m3u8.m3u") when the type is not the one that this device
+        // has for the name's own extension.
+        val extension = file.fileName.substringAfterLast('.', "").lowercase(Locale.ROOT)
+        type = MimeTypeMap.getSingleton().getMimeTypeFromExtension(extension) ?: file.mimeType
         putExtra(Intent.EXTRA_TITLE, file.fileName)
     }
 

@@ -9,9 +9,14 @@ const NATIVE_MESSAGES: Record<NativeSaveStatus, Parameters<Notify>> = {
   failed: ['file.failed', 'error'],
 };
 
+/** Saves a file through the Android app and tells the user what really happened. */
+export async function saveInApp(blob: Blob, fileName: string, notify: Notify): Promise<void> {
+  notify(...NATIVE_MESSAGES[await saveNativeFile(blob, fileName)]);
+}
+
 /**
- * Saves a file and tells the user the outcome. The Android app reports what really happened; a
- * browser takes over the download and reports nothing back, so there `browserKey` is shown.
+ * Saves a file and tells the user the outcome. A browser takes over the download and reports
+ * nothing back, so there `browserKey` is shown.
  */
 export async function saveFile(
   blob: Blob,
@@ -19,10 +24,7 @@ export async function saveFile(
   browserKey: TranslationKey,
   notify: Notify
 ): Promise<void> {
-  if (isAndroidNative()) {
-    notify(...NATIVE_MESSAGES[await saveNativeFile(blob, fileName)]);
-    return;
-  }
+  if (isAndroidNative()) return saveInApp(blob, fileName, notify);
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

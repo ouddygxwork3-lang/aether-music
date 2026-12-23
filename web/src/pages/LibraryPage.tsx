@@ -21,6 +21,7 @@ import { usePlayer } from '../store/PlayerContext';
 import { useSettings } from '../store/SettingsContext';
 import { TrackRow } from '../components/TrackRow';
 import { ArtworkImage } from '../components/ArtworkImage';
+import { PlaylistExportLink } from '../components/PlaylistExportLink';
 import { formatBytes, formatDuration, formatRelativeDate } from '../lib/format';
 
 type LibraryTab = 'likes' | 'playlists' | 'local' | 'history';
@@ -338,20 +339,20 @@ export const LibraryPage: React.FC = () => {
                     className="flex items-center gap-2 pt-2 border-t border-[var(--border-subtle)]"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    <a
-                      href={api.getPlaylistExportUrl(pl.id, 'json')}
-                      download
+                    <PlaylistExportLink
+                      playlist={pl}
+                      format="json"
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--bg-surface-2)] text-[11px] font-semibold hover:bg-[var(--bg-surface-3)]"
                     >
                       <Download className="w-3 h-3" /> JSON
-                    </a>
-                    <a
-                      href={api.getPlaylistExportUrl(pl.id, 'm3u8')}
-                      download
+                    </PlaylistExportLink>
+                    <PlaylistExportLink
+                      playlist={pl}
+                      format="m3u8"
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[var(--bg-surface-2)] text-[11px] font-semibold hover:bg-[var(--bg-surface-3)]"
                     >
                       <Download className="w-3 h-3" /> M3U8
-                    </a>
+                    </PlaylistExportLink>
                   </div>
                 </div>
               ))}
