@@ -9,7 +9,7 @@
     4. Builds `web/dist` (if missing or `-RebuildWeb` specified) and stages it into `android/app/src/main/assets/web/`.
     5. Generates a local release signing keystore (`android/keystore/aether-release.jks`, gitignored) if absent.
     6. Runs `android/gradlew.bat assembleRelease` with R8 minification & v2+v3 APK signing.
-    7. Copies the signed APK to `dist/apk/Aether-v1.0.1-arm64-v8a.apk` and writes `.sha256`.
+    7. Copies the signed APK to `dist/apk/Aether-v<version>-arm64-v8a.apk` and writes `.sha256`.
 #>
 
 param(
@@ -33,7 +33,11 @@ $AndroidDir  = Join-Path $RepoRoot "android"
 $WebDir      = Join-Path $RepoRoot "web"
 $WebDistDir  = Join-Path $WebDir "dist"
 $DistApkDir  = Join-Path $RepoRoot "dist\apk"
-$ApkName     = if ($Arm64Only) { "Aether-v1.0.1-arm64-v8a.apk" } else { "Aether-v1.0.1-universal.apk" }
+$Version     = [regex]::Match((Get-Content (Join-Path $RepoRoot "Cargo.toml") -Raw), '(?m)^version\s*=\s*"([^"]+)"').Groups[1].Value
+if (-not $Version) {
+    throw "No workspace version found in Cargo.toml"
+}
+$ApkName     = if ($Arm64Only) { "Aether-v$Version-arm64-v8a.apk" } else { "Aether-v$Version-universal.apk" }
 $TargetRoot  = if ($env:CARGO_TARGET_DIR -and $env:CARGO_TARGET_DIR.Trim().Length -gt 0) {
     $env:CARGO_TARGET_DIR.Trim()
 } else {

@@ -214,6 +214,14 @@ export const en = {
   'accent.violet': 'Violet',
   'accent.rose': 'Rose',
 
+  // Login
+  'login.title': 'Sign in to Aether',
+  'login.password': 'Server password',
+  'login.submit': 'Sign in',
+  'login.wrong': 'Incorrect password',
+  'login.failed': 'Could not reach the server. Try again.',
+  'login.useLocal': 'Use this device instead',
+
   // Common
   'common.retry': 'Retry',
   'common.cancel': 'Cancel',

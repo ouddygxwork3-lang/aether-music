@@ -28,6 +28,10 @@ struct Cli {
     /// Directory containing compiled Android APKs (`dist/apk`).
     #[arg(long = "apk-dir", env = "AETHER_APK_DIR", default_value = "dist/apk")]
     apk_dir: PathBuf,
+
+    /// Require this password for the library and streams (recommended with `--bind 0.0.0.0`).
+    #[arg(long, env = "AETHER_PASSWORD", hide_env_values = true)]
+    password: Option<String>,
 }
 
 #[tokio::main]
@@ -42,6 +46,7 @@ async fn main() -> anyhow::Result<()> {
         web_dir: Some(cli.web_dir),
         apk_dir: Some(cli.apk_dir),
         is_android: false,
+        password: cli.password,
     };
 
     let state = AppState::new(config)?;
@@ -49,6 +54,13 @@ async fn main() -> anyhow::Result<()> {
     let listener = TcpListener::bind(addr).await?;
     let local_addr = listener.local_addr()?;
     state.set_bound_port(local_addr.port());
+
+    if !local_addr.ip().is_loopback() && !state.auth.is_enabled() {
+        tracing::warn!(
+            "Listening on {local_addr} without a password: anyone who can reach this port can \
+             change your library. Set AETHER_PASSWORD to require a login."
+        );
+    }
 
     let router = build_router(state).await;
 

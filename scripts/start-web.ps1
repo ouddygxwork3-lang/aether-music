@@ -1,10 +1,11 @@
 # Aether Music Player — One-Click Windows Web & LAN Launcher (PowerShell 5.1+)
-# Usage: .\scripts\start-web.ps1 [-Port 8765] [-HostAddr 0.0.0.0] [-OpenBrowser]
+# Usage: .\scripts\start-web.ps1 [-Port 8765] [-HostAddr 0.0.0.0] [-Password <pw>] [-OpenBrowser]
 
 param(
     [int]$Port = 8765,
     [string]$HostAddr = "0.0.0.0",
     [string]$DataDir = "",
+    [string]$Password = "",
     [switch]$OpenBrowser
 )
 
@@ -21,8 +22,22 @@ if ([string]::IsNullOrWhiteSpace($DataDir)) {
     $DataDir = Join-Path $ProjectRoot "data"
 }
 
-if (-not (Test-Path $ServerExe)) {
-    Write-Host "[Aether] Release server not found at: $ServerExe" -ForegroundColor Yellow
+if ($Password) {
+    $env:AETHER_PASSWORD = $Password
+}
+# Builds made before the login feature ignore the password and would start an open server.
+$NeedsLogin  = -not [string]::IsNullOrWhiteSpace($env:AETHER_PASSWORD)
+$BuildServer = -not (Test-Path $ServerExe)
+if ($NeedsLogin -and -not $BuildServer) {
+    $BuildServer = -not ((& $ServerExe --help) -match "AETHER_PASSWORD")
+}
+$BuildWeb = -not (Test-Path $WebIndex)
+if ($NeedsLogin -and -not $BuildWeb) {
+    $BuildWeb = -not (Select-String -Path (Join-Path $WebDistDir "assets\*.js") -Pattern "/api/auth/login" -SimpleMatch -Quiet)
+}
+
+if ($BuildServer) {
+    Write-Host "[Aether] Release server is missing or too old: $ServerExe" -ForegroundColor Yellow
     if (Test-Path $EnvScript) {
         . $EnvScript
     }
@@ -38,8 +53,8 @@ if (-not (Test-Path $ServerExe)) {
     }
 }
 
-if (-not (Test-Path $WebIndex)) {
-    Write-Host "[Aether] Compiled Web UI not found at: $WebDistDir" -ForegroundColor Yellow
+if ($BuildWeb) {
+    Write-Host "[Aether] Compiled Web UI is missing or too old: $WebDistDir" -ForegroundColor Yellow
     if (Test-Path $EnvScript) {
         . $EnvScript
     }

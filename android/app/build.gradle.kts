@@ -26,6 +26,13 @@ val keyPasswordValue = System.getenv("AETHER_KEY_PASSWORD")
     ?: (findProperty("aether.key.password") as String?)?.takeIf { it.isNotBlank() }
     ?: keystorePassword
 
+// Cargo.toml holds the only copy of the app version.
+val (versionMajor, versionMinor, versionPatch) =
+    Regex("""(?m)^version\s*=\s*"(\d+)\.(\d+)\.(\d+)"""")
+        .find(rootProject.file("../Cargo.toml").readText())
+        ?.destructured
+        ?: error("No workspace version found in ../Cargo.toml")
+
 android {
     namespace = "app.aethermusic.player"
     compileSdk = 35
@@ -35,8 +42,8 @@ android {
         applicationId = "app.aethermusic.player"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = versionMajor.toInt() * 10_000 + versionMinor.toInt() * 100 + versionPatch.toInt()
+        versionName = "$versionMajor.$versionMinor.$versionPatch"
 
         ndk {
             abiFilters += listOf("arm64-v8a", "x86_64")

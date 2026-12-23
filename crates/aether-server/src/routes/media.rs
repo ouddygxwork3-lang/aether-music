@@ -262,10 +262,6 @@ pub async fn artwork_proxy(
                 HeaderValue::from_static("public, max-age=86400"),
             ),
             (
-                header::ACCESS_CONTROL_ALLOW_ORIGIN,
-                HeaderValue::from_static("*"),
-            ),
-            (
                 header::X_CONTENT_TYPE_OPTIONS,
                 HeaderValue::from_static("nosniff"),
             ),

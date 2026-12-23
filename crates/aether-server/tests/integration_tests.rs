@@ -53,6 +53,7 @@ async fn server_endpoints_security_library_local_and_apk_e2e() {
         web_dir: Some(web_dir),
         apk_dir: Some(apk_dir),
         is_android: false,
+        password: None,
     };
 
     let (port, shutdown_tx, _handle) =
@@ -250,6 +251,7 @@ async fn server_endpoints_security_library_local_and_apk_e2e() {
     assert_eq!(apk_info["available"], true);
     assert_eq!(apk_info["sizeBytes"], fake_apk_bytes.len() as u64);
     assert_eq!(apk_info["version"], "1.0.1");
+    assert_eq!(apk_info["versionCode"], 10_001);
 
     let apk_dl = http
         .get(format!("{base}/api/apk/download"))
@@ -282,6 +284,7 @@ async fn live_innertube_stream_and_lyrics_smoke_test() {
         web_dir: None,
         apk_dir: None,
         is_android: false,
+        password: None,
     };
 
     let (port, shutdown_tx, _handle) =

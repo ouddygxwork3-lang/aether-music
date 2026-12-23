@@ -1,3 +1,5 @@
+import { APP_VERSION, versionCodeOf } from '../lib/version';
+
 export interface AetherNativeBridge {
   updateMetadata(metadataJson: string): void;
   updatePlaybackState(
@@ -192,8 +194,8 @@ export function getNativeAppInfo(): NativeAppInfo {
       const parsed = JSON.parse(raw);
       return {
         platform: 'android',
-        versionName: String(parsed.versionName ?? '1.0.1'),
-        versionCode: Number(parsed.versionCode ?? 2),
+        versionName: String(parsed.versionName ?? APP_VERSION),
+        versionCode: Number(parsed.versionCode ?? versionCodeOf(APP_VERSION)),
         localPort: Number(parsed.localPort ?? 0),
         remoteServerUrl: String(parsed.remoteServerUrl ?? ''),
       };
@@ -203,8 +205,8 @@ export function getNativeAppInfo(): NativeAppInfo {
   }
   return {
     platform: 'web',
-    versionName: '1.0.1',
-    versionCode: 2,
+    versionName: APP_VERSION,
+    versionCode: versionCodeOf(APP_VERSION),
     localPort: 0,
     remoteServerUrl: '',
   };

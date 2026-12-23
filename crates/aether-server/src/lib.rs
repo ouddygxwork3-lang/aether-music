@@ -1,3 +1,5 @@
+mod auth;
+mod guard;
 pub mod routes;
 
 use std::net::{IpAddr, SocketAddr, UdpSocket};
@@ -9,16 +11,17 @@ use std::time::{Instant, SystemTime};
 use aether_core::error::AppError;
 use aether_core::CoreServices;
 use axum::extract::DefaultBodyLimit;
-use axum::http::{header, HeaderValue, Method, StatusCode};
+use axum::http::{header, HeaderValue, StatusCode};
+use axum::middleware;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{any, delete, get, post, put};
 use axum::{Json, Router};
 use tokio::net::TcpListener;
 use tokio::sync::{oneshot, RwLock};
 use tokio::task::JoinHandle;
-use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::{ServeDir, ServeFile};
 
+use crate::auth::Auth;
 use crate::routes::{browse, library, local, lyrics, media, system};
 
 /// Configuration for `aether-server` (shared by desktop CLI binary and Android JNI loopback).
@@ -28,6 +31,8 @@ pub struct ServerConfig {
     pub web_dir: Option<PathBuf>,
     pub apk_dir: Option<PathBuf>,
     pub is_android: bool,
+    /// Password required by `/api/*`; `None` or blank leaves the server open.
+    pub password: Option<String>,
 }
 
 impl Default for ServerConfig {
@@ -37,6 +42,7 @@ impl Default for ServerConfig {
             web_dir: Some(PathBuf::from("web/dist")),
             apk_dir: Some(PathBuf::from("dist/apk")),
             is_android: cfg!(target_os = "android"),
+            password: None,
         }
     }
 }
@@ -61,18 +67,21 @@ pub struct AppState {
     pub started_at: Instant,
     pub apk_cache: Arc<RwLock<Option<CachedApkMeta>>>,
     pub bound_port: Arc<AtomicU16>,
+    pub auth: Arc<Auth>,
 }
 
 impl AppState {
     pub fn new(config: ServerConfig) -> anyhow::Result<Self> {
         let core = CoreServices::new(&config.data_dir)
             .map_err(|e| anyhow::anyhow!("Failed to initialize Aether core services: {e}"))?;
+        let auth = Auth::new(config.password.as_deref());
         Ok(Self {
             core: Arc::new(core),
             config: Arc::new(config),
             started_at: Instant::now(),
             apk_cache: Arc::new(RwLock::new(None)),
             bound_port: Arc::new(AtomicU16::new(0)),
+            auth: Arc::new(auth),
         })
     }
 
@@ -113,31 +122,12 @@ pub type ApiResult<T> = std::result::Result<T, ApiError>;
 
 /// Builds the complete Aether HTTP router (`/api/*` + static Web UI with SPA fallback).
 pub async fn build_router(state: AppState) -> Router {
-    let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods([
-            Method::GET,
-            Method::POST,
-            Method::PUT,
-            Method::DELETE,
-            Method::HEAD,
-            Method::OPTIONS,
-        ])
-        .allow_headers(Any)
-        .expose_headers([
-            header::CONTENT_TYPE,
-            header::CONTENT_LENGTH,
-            header::CONTENT_RANGE,
-            header::ACCEPT_RANGES,
-            header::HeaderName::from_static("x-aether-stream-source"),
-            header::HeaderName::from_static("x-aether-bitrate-kbps"),
-        ]);
-
     let upload_route = Router::new()
         .route("/api/local/upload", post(local::upload_local))
         .layer(DefaultBodyLimit::max(160 * 1024 * 1024));
 
     let api_router = Router::new()
+        .route("/api/auth/login", post(auth::login))
         // System, Settings & APK Hub
         .route("/api/health", get(system::health))
         .route("/api/settings", get(system::get_settings).put(system::put_settings))
@@ -213,7 +203,11 @@ pub async fn build_router(state: AppState) -> Router {
         // Guarantee unknown /api/* paths return JSON 404 instead of SPA index.html
         .route("/api/{*rest}", any(api_not_found))
         .merge(upload_route)
-        .layer(cors)
+        .layer(middleware::from_fn_with_state(
+            state.clone(),
+            auth::require_session,
+        ))
+        .layer(middleware::from_fn(guard::reject_cross_site))
         .with_state(state.clone());
 
     // Static Web UI + SPA fallback

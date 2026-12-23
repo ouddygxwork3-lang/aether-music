@@ -30,6 +30,9 @@ jobs:
     name: Publish Release Assets
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download verified APK artifact
         uses: actions/download-artifact@v4
         with:
@@ -38,7 +41,7 @@ jobs:
           run-id: ${{ inputs.run_id }}
           path: release-assets
 
-      - name: Verify checksum and publish GitHub Release
+      - name: Verify checksum & signing certificate and publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -47,11 +50,18 @@ jobs:
           TARGET: ${{ inputs.target_commitish }}
         run: |
           ls -lh release-assets
-          (cd release-assets && sha256sum -c *.sha256)
+          # Check and publish exactly one APK: the artifact may hold other files.
+          APK="Aether-${TAG}-arm64-v8a.apk"
+          if [ ! -f "release-assets/${APK}" ]; then
+            echo "::error::Tag ${TAG} does not match the APK in this run. Bump the version in Cargo.toml or fix the tag."
+            exit 1
+          fi
+          scripts/verify-apk-cert.sh "release-assets/${APK}"
+          (cd release-assets && sha256sum "${APK}" | diff - "${APK}.sha256")
           if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" release-assets/*.apk release-assets/*.sha256 --repo "${REPO}" --clobber
+            gh release upload "${TAG}" "release-assets/${APK}" "release-assets/${APK}.sha256" --repo "${REPO}" --clobber
           else
-            gh release create "${TAG}" release-assets/*.apk release-assets/*.sha256 \
+            gh release create "${TAG}" "release-assets/${APK}" "release-assets/${APK}.sha256" \
               --repo "${REPO}" \
               --target "${TARGET}" \
               --title "${TITLE}" \

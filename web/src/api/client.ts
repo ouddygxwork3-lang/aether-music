@@ -41,6 +41,11 @@ export class ApiError extends Error {
   }
 }
 
+/** `/download` stays open so a phone can scan the QR code and fetch the APK without the password. */
+export function needsLogin(status: number, pathname: string): boolean {
+  return status === 401 && pathname !== '/login' && pathname !== '/download';
+}
+
 function buildUrl(path: string, params?: Record<string, string | number | boolean | null | undefined>): string {
   const base = getApiBaseUrl();
   const query = new URLSearchParams();
@@ -79,6 +84,9 @@ async function request<T>(path: string, init?: RequestInit, params?: Record<stri
       }
     } catch {
       // ignore non-json error body
+    }
+    if (needsLogin(res.status, window.location.pathname)) {
+      window.location.assign('/login');
     }
     throw new ApiError(res.status, code, message, retryable);
   }
@@ -146,6 +154,13 @@ export function shelfItemToTrack(item: ShelfItem): Track | null {
 }
 
 export const api = {
+  // Login (only on servers started with a password)
+  login: (password: string) =>
+    request<{ ok: true }>('/api/auth/login', {
+      method: 'POST',
+      body: JSON.stringify({ password }),
+    }),
+
   // System & Health
   health: () => request<HealthResponse>('/api/health'),
   getSettings: () => request<AppSettings>('/api/settings'),
