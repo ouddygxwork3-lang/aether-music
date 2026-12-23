@@ -211,6 +211,14 @@ export const th: Record<TranslationKey, string> = {
   'accent.violet': 'ม่วงอเมทิสต์',
   'accent.rose': 'กุหลาบ',
 
+  // Login
+  'login.title': 'เข้าสู่ระบบ Aether',
+  'login.password': 'รหัสผ่านของเซิร์ฟเวอร์',
+  'login.submit': 'เข้าสู่ระบบ',
+  'login.wrong': 'รหัสผ่านไม่ถูกต้อง',
+  'login.failed': 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ลองอีกครั้ง',
+  'login.useLocal': 'ใช้เครื่องนี้แทน',
+
   // Common
   'common.retry': 'ลองใหม่',
   'common.cancel': 'ยกเลิก',

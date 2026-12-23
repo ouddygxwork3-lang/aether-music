@@ -25,6 +25,7 @@ import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import android.util.LruCache
+import android.webkit.CookieManager
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -590,6 +591,11 @@ class PlaybackService : Service() {
                 readTimeout = 8_000
                 instanceFollowRedirects = false
                 setRequestProperty("Accept", "image/*")
+                // A password-protected remote server expects the WebView's login session.
+                val origin = ServerPrefs.extractOrigin(rawUrl)
+                if (origin != null && origin == PlaybackBridge.activeRemoteOrigin) {
+                    CookieManager.getInstance().getCookie(rawUrl)?.let { setRequestProperty("Cookie", it) }
+                }
             }
             if (conn.responseCode !in 200..299) return null
 
