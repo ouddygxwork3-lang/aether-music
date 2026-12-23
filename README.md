@@ -12,7 +12,39 @@
 | **DSP & Color Engine** (`crates/aether-dsp`, `crates/aether-wasm`) | Pure Rust → WebAssembly (`wasm-pack`) | In use during playback: the EQ response curve, auto-preamp, `realfft` spectrum analyzer, and deterministic OKLCH k-means++ swirl palette extraction. The audio itself is processed by Web Audio nodes (10 `BiquadFilterNode` bands from `32 Hz` to `16 kHz`, `StereoPannerNode` balance, `DynamicsCompressorNode` limiter) set to the same band frequencies and preamp. The Rust SVF equalizer and transition filters (`WasmEqualizer`, `WasmTransitionFilter`) are tested but not connected to the audio path yet. |
 | **HTTP Server** (`crates/aether-server`) | Axum 0.8 + Tokio | Serves `/api/*`, compiled SPA (`web/dist`), and the Android APK Distribution Hub (`/api/apk/info`, `/api/apk/download` with live SHA-256). Reused identically on Desktop & Android. |
 | **Web & PWA Frontend** (`web/`) | React 19, TypeScript, Vite 6, Tailwind v4, WebGL2 | True OLED Dark / Light / System themes, 8 accents, Liquid Glass surfaces, 100% open-source GLSL ES 3.00 WebGL2 fluid Artwork Swirl with TPDF dithering, dual-deck Automix crossfade, synced lyrics + shareable PNG cards, Replay stories, offline QR APK hub, and instant **ไทย (`th`) / English (`en`)** i18n. |
-| **Android Standalone App** (`crates/aether-android-ffi`, `android/`) | Rust JNI (`libaether_android.so`) + Kotlin WebView + Foreground `MediaSession` | Runs the exact same Rust Axum engine locally on `127.0.0.1:0` (zero external server required), with lock-screen controls, background playback, and optional Remote Server URL override. |
+| **Android Standalone App** (`crates/aether-android-ffi`, `android/`) | Rust JNI (`libaether_android.so`) + Kotlin WebView + Foreground `MediaSession` | Runs the exact same Rust Axum engine locally on `127.0.0.1:0` (zero external server required), with lock-screen, notification and headset controls, background playback, backup files saved through the system picker, and optional Remote Server URL override. |
+
+---
+
+## Install on Android
+
+You need Android 8.0 or newer on a 64-bit ARM phone (`arm64-v8a`), which covers most phones. No server is needed: the app runs its own.
+
+1. On the phone, open the [latest release](https://github.com/ouddygxwork3-lang/aether-music/releases/latest) and download `Aether-v<version>-arm64-v8a.apk`.
+2. Open the file. If Android asks, allow your browser or file manager to install apps.
+3. Open Aether and tap **Allow** if Android asks about notifications.
+
+If you already have Aether, read [Updating to v1.0.2 on Android](#updating-to-v102-on-android) first.
+
+### Backing up and restoring
+
+From v1.0.2 on, **Export Full Backup JSON** in **Settings** saves a file where you choose, and **Restore Backup JSON** reads it back.
+
+- **In the backup:** settings, likes and playlists.
+- **Not in the backup:** uploaded audio files, listening history and the translation API key. Clearing the app's data or uninstalling it deletes these for good.
+
+### Updating to v1.0.2 on Android
+
+**From v1.0.0:** install the new APK over the old app. Nothing is lost.
+
+**From v1.0.1:** that APK was signed with a different key, so Android refuses to install the new one over it. Uninstalling deletes the library, and the export button in v1.0.1 does not save a file inside the app, so back up through a browser first:
+
+1. In the app, open **Settings** and note the **Endpoint** (`127.0.0.1:<port>`). Leave the app open in the background.
+2. Open `http://127.0.0.1:<port>/settings` in Chrome on the same phone, tap **Export Full Backup JSON** and check that the file is in Downloads.
+3. Uninstall v1.0.1 and install v1.0.2.
+4. In the new app, open **Settings**, tap **Restore Backup JSON** and pick the file.
+
+This is needed once: later versions install over v1.0.2.
 
 ---
 
@@ -55,7 +87,21 @@ Open `http://localhost:8765/` (SQLite library & uploaded local audio persist in 
 
 ### 4. GitHub Actions CI
 
-`.github/workflows/build.yml` automatically builds and verifies the Rust WASM DSP bundle, Web SPA, Linux server binary, `aarch64-linux-android` JNI shared library, and signed Android APK on every push/PR.
+`.github/workflows/build.yml` automatically builds and verifies the Rust WASM DSP bundle, Web SPA, Linux server binary, `aarch64-linux-android` JNI shared library, and signed Android APK on every push to `main` and every pull request into it. The web, Rust and Android tests run in the same job, and a failing test stops the build. Finished APKs are under **Artifacts** on the run's page.
+
+### 5. Run the Tests
+
+```bash
+# Rust (offline tests only)
+cargo test -p aether-dsp -p aether-core -p aether-server -- --skip live_innertube
+
+# Web (needs the WASM bundle)
+wasm-pack build crates/aether-wasm --target web --release --out-dir ../../web/src/wasm
+(cd web && npm ci && npm test && npm run typecheck)
+
+# Android (JDK 17 and Android SDK 35)
+(cd android && ./gradlew testReleaseUnitTest)
+```
 
 ---
 
@@ -83,22 +129,34 @@ docker run -d --name aether -p 8765:8765 -v aether_data:/data -e AETHER_PASSWORD
 
 1. Bump `version` in `Cargo.toml`. The web UI, APK `versionName`/`versionCode`, file names and CI all read it from there.
 2. Set the repository secrets `AETHER_KEYSTORE_BASE64` and `AETHER_KEYSTORE_PASSWORD` (plus `AETHER_KEY_ALIAS` and `AETHER_KEY_PASSWORD` if they differ from the defaults). Without the keystore, CI still builds an APK but names it `…-testkey`, and it cannot be released.
-3. Run `.github/workflows/release.yml` with the build's run ID and the tag. It refuses an APK whose version does not match the tag or whose certificate does not match [`android/signing-cert.sha256`](android/signing-cert.sha256).
-
-### Updating from v1.0.1 on Android
-
-The v1.0.1 APK was signed with a different key, so Android cannot update it in place. Uninstalling deletes the library, and the export button does not save a file inside the app, so back up through a browser first:
-
-1. In the app, open **Settings** and note the **Endpoint** (`127.0.0.1:<port>`). Leave the app open in the background.
-2. Open `http://127.0.0.1:<port>/settings` in Chrome on the same phone, tap **Export Full Backup JSON** and check that the file is in Downloads.
-3. Uninstall v1.0.1 and install the new APK.
-4. Open the new app's Endpoint in Chrome the same way and tap **Restore Backup JSON**.
-
-The backup holds settings, likes and playlists. It does not hold uploaded audio files or listening history.
+3. Merge to `main` and wait for its build to pass.
+4. Run `.github/workflows/release.yml` with that build's run ID and the tag. It refuses an APK whose version does not match the tag or whose certificate does not match [`android/signing-cert.sha256`](android/signing-cert.sha256).
 
 ---
 
 ## Changelog
+
+### v1.0.2 (versionCode 10002) — Working Media Buttons, Real Backups & LAN Password
+
+> **Updating from v1.0.1 on Android?** Back up first: that version has to be uninstalled once. See [Updating to v1.0.2 on Android](#updating-to-v102-on-android).
+
+**Android**
+- **Lock screen, notification and headset buttons keep working.** Play, pause, previous, next and seek went dead a while after the app was opened. With shuffle on, Next is also offered on the last song of the queue.
+- **Exports save a real file.** Library backups, playlists, lyric cards and Replay posters open the system "save as" picker. Before, the app reported success and saved nothing. No new permission is needed.
+- **Backups can be restored inside the app.** The file picker accepts `.json`, and the app says when a file is not an Aether backup or when some items could not be restored.
+- **Album art on the lock screen** also loads from a password-protected remote server.
+
+**Playback**
+- Skipping a song while it was still loading no longer leaves that song stuck when it is played again.
+
+**Security**
+- **Optional password for LAN servers** (`AETHER_PASSWORD`) with a login page. See [Password & LAN](#password--lan).
+- Other websites can no longer call the API of a running Aether server.
+- Backup files no longer contain the translation API key. Files exported by older versions may still hold it, so take care when sharing them.
+
+**Releases**
+- The APK is signed with the permanent key again, and a release is refused if the certificate does not match.
+- The project now has an [MIT license](LICENSE).
 
 ### v1.0.1 (versionCode 2) — Android Background Track-Transition Audio Fix
 - **Kept WebView audio pipeline alive across background track switches:** Added `AetherWebView` to retain `View.VISIBLE` internally while playing, transitioning, or inside the pause grace period, while pausing WebGL2 Swirl and SpectrumVisualizer drawing via `window.__aetherAppVisibility(false)` to save GPU/battery.
@@ -109,14 +167,12 @@ The backup holds settings, likes and playlists. It does not hold uploaded audio 
 
 ---
 
-## Security & Privacy Improvements Over Zenith
+## Security & Privacy
 
-Aether was designed clean-room to eliminate every telemetry, privacy, licensing, and lock-in issue identified during static analysis:
-
-1. **Zero Telemetry & Zero Analytics:** Completely removes background presence pings, install UUID reporting, and third-party analytics SDKs. All listening history, likes, playlists, and Replay stats stay 100% local in SQLite.
-2. **No Forced Update Lockouts:** Removes mandatory 48-hour update lockout gates and omits `REQUEST_INSTALL_PACKAGES`. Users install updates manually whenever they choose via `/download`.
-3. **100% Open-Source Stack:** Replaces closed-source native blur binaries (`libzenith_swirl.so`) with an open-source Rust/WASM OKLCH extractor + WebGL2 fluid Swirl shader, and replaces proprietary Apple SF Pro fonts with open-source `Plus Jakarta Sans` + `Noto Sans Thai`.
-4. **No Credential Scraping or Arbitrary Plugin Runtimes:** Omits Discord token scraping, Spotify cookie harvesting, obfuscated secrets, and unverified JS plugin execution.
+1. **Zero Telemetry & Zero Analytics:** No background presence pings, install UUID reporting, or third-party analytics SDKs. All listening history, likes, playlists, and Replay stats stay 100% local in SQLite.
+2. **No Forced Update Lockouts:** The app never locks you out for skipping an update and does not request `REQUEST_INSTALL_PACKAGES`. Users install updates manually whenever they choose via `/download`.
+3. **100% Open-Source Stack:** The artwork Swirl is an open-source Rust/WASM OKLCH extractor + WebGL2 fluid shader, and the fonts are the open-source `Plus Jakarta Sans` + `Noto Sans Thai`.
+4. **No Credential Scraping or Arbitrary Plugin Runtimes:** No Discord token scraping, Spotify cookie harvesting, obfuscated secrets, or unverified JS plugin execution.
 5. **Hardened Server & Android Boundaries:**
    - **SSRF Protection (`/api/artwork`):** Strict HTTPS-only allowlisted image hostnames + DNS resolution rejecting loopback/private/link-local/CGNAT/ULA IPs + re-validated redirects + 10 MiB body cap.
    - **Upload & Path-Traversal Hardening (`/api/local/*`):** Validates audio magic bytes, enforces 150 MiB limit, validates UUIDs strictly, and stores files exclusively as `<data_dir>/local_audio/<uuid>.<ext>`.

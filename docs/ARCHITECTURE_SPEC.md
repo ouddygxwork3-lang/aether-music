@@ -1,15 +1,14 @@
-# Aether Music Player — Reverse-Engineering Specification & Clean-Room Architecture Contract
+# Aether Music Player — Architecture Specification & Contract
 
 > **Document Status:** Authoritative Integration Contract (Phase 1 Output → Phase 2 Implementation Baseline)
 > **Application Identity:** **Aether** (`app.aethermusic.player`)
 > **Target Consumers:** `rust-dsp-wasm`, `rust-core-server`, `web-ui`, `android-apk`
-> **Source Inspection Discipline:** Read-only static inspection of `Zenith-main` (v16.3.5). No Zenith code was executed, and no private XOR-masked `BuildConfig` secrets were extracted or decoded. Every section below explicitly separates **Observed Zenith Behavior** (static source/binary evidence) from **Aether Clean-Room Design**.
 
 ---
 
 ## Table of Contents
 
-1. [Reverse-Engineering Findings (Observed Zenith Behavior vs. Inferences & Unknowns)](#1-reverse-engineering-findings-observed-zenith-behavior-vs-inferences--unknowns)
+1. [Design Decisions & Reference Facts](#1-design-decisions--reference-facts)
 2. [Aether Clean-Room System Architecture & Cargo Workspace Layout](#2-aether-clean-room-system-architecture--cargo-workspace-layout)
 3. [InnerTube Protocol, Parser Rules & Resilient Audio Stream Resolution](#3-innertube-protocol-parser-rules--resilient-audio-stream-resolution)
 4. [REST API Contract (`aether-server` ↔ `web-ui` / `android-apk`)](#4-rest-api-contract-aether-server--web-ui--android-apk)
@@ -22,90 +21,45 @@
 
 ---
 
-## 1. Reverse-Engineering Findings (Observed Zenith Behavior vs. Inferences & Unknowns)
+## 1. Design Decisions & Reference Facts
 
-### 1.1 Observed Zenith UI & Visual Behavior
+### 1.1 UI & Visual Decisions
 
-| Area | Observed Zenith Implementation (Static Source Evidence) | Aether Clean-Room Decision |
-|---|---|---|
-| **Color System & Accent** | `app/.../ui/theme/Theme.kt:35-94` defines pure OLED black (`#000000`) dark mode, `#0D0D0F` surface, `#1C1C1E` surfaceVariant, `#FA243C` (`AppleRed`) default primary, plus Light theme (`#FFFFFF` bg, `#F7F7F9` surface, `#F2F2F7` surfaceVariant). `AppSettings.kt:452-463` defines 10 `AccentColor` presets (`RED`, `ORANGE`, `YELLOW`, `GREEN`, `TEAL`, `BLUE`, `INDIGO`, `PURPLE`, `PINK`, `GRAY`) with distinct dark/light hexes and `onAccent`. | Adopt pure OLED dark (`#000000`) + crisp light (`#FFFFFF`) surface hierarchy with **8 curated accents** (`crimson`, `amber`, `emerald`, `cyan`, `azure`, `indigo`, `violet`, `rose`) exposed as CSS custom properties and persisted in `/api/settings`. |
-| **Typography & Shapes** | `Theme.kt:102-193` uses continuous squircle shapes (`8, 12, 16, 20, 28.dp`) and bundles 5 proprietary Apple **SF Pro Display** `.otf` fonts (~11.07 MiB raw in shipped APK) shifted down by one weight step (`W800→Bold`, `W700→Semibold`, `W600→Medium`, `W500/W400→Regular`), disabling Material ripple (`LocalRippleConfiguration provides null`). | Retain continuous squircle radii (`8/12/16/20/28px`, full pills `9999px`) and crisp scale (`34/30/22/20/16/14/12/11px`), but replace proprietary SF Pro OTFs with **100% open-source** typography (`Plus Jakarta Sans` / `Inter` + `Noto Sans Thai` + system fallback). |
-| **Liquid Glass & Rim Shaders** | `app/.../ui/components/LiquidGlass.kt:88-472` vendors Kyant0/backdrop (Apache-2.0): blur radius `10.dp`, light saturation `2.1`, dark saturation `1.4`, light body `#87F8F8F8`, dark body `#1FFFFFFF` over `0.18` black shade, indicator opacity `0.30` dark / `0.65` light. `backdrop/GlassRim.kt:30-267` runs AGSL SDF rounded-rect directional rim specular (`core = exp(-inset/1.5)`, `tail = exp(-inset/5.5..8.0)`) + outer contact hairline (`0.5.dp`). | Recreate Liquid Glass natively in CSS + SVG/WebGL2: `backdrop-filter: blur(24px) saturate(140%..180%)`, top/bottom specular inset borders, `0.5px` contact hairline, adaptive light/dark glass bodies, and full `reduceMotion` / solid fallback mode. |
-| **Floating Nav & MiniPlayer** | `FloatingBottomBar.kt:28-104` uses pill nav bar (`62dp` height, `10sp` labels, `0.72` damping / `320` stiffness spring). `MiniPlayer.kt:64-320` implements dual-axis gestures: horizontal swipe (`72dp` threshold) with rubber-band "jelly squish" (`JELLY_STRETCH_X = 0.12`, `JELLY_SQUASH_Y = 0.10`, `tanh` follow) for next/previous track, and upward pull (`PULL_BIAS = 1.5`) morphing into `NowPlayingScreen` via `PlayerDock.kt:38-340`. | Implement floating Liquid Glass bottom pill nav (mobile) + glass sidebar (desktop `>= 1024px`) + floating MiniPlayer pill with horizontal swipe-to-skip, spring-press micro-interactions, and smooth morph/expand transition into full-screen Now Playing. |
-| **Main Screens** | `HomeScreen.kt`: Speed Dial `3x3` grid, Listen Again / Quick Picks (`4`-row horizontal columns), horizontal square/editorial card carousels. `ExploreScreen.kt`: Editorial release banner, Latest Songs list, Regional/Global Charts shelves, New Releases / Charts / Moods shortcuts, duotone Mood/Genre cards (`MoodGenreSleeve`). `LibraryScreen.kt`: Pinned grid, device/local links, Replay card row, Playlists/Albums/Artists shelves. `SearchScreen.kt`: Typeahead suggestions + live media cards, category filter pills (`All`, `Songs`, `Videos`, `Albums`, `Artists`, `Playlists`), mood/genre browse grid when empty, local/online source switcher. | Implement all 4 core tabs (**Home**, **Explore**, **Search**, **Library**) plus **Local Music**, **Replay**, **Equalizer**, **Settings**, and **Download APK Hub (`/download`)**, supporting responsive desktop & mobile layouts. |
-| **Now Playing, Lyrics & Backdrop** | `NowPlayingScreen.kt` + `PlayerLyrics.kt`: Full-bleed artwork with smooth fade dissolve, synchronized lyrics (`UNSUNG_ALPHA = 0.45`, `GLOW_ALPHA = 0.32`, `WORD_RISE = 2dp`, backing vocals `23sp / 0.72 alpha`, sub-lyric translation/romanization `20sp / 0.85 alpha`, duet left/right lane alignment, instrumental gap indicators). `ArtworkPalette.kt` samples 128px image, computes dominant + vibrant (`saturation * sqrt(population)`), bottom-edge wash (`18%` band), top-band WCAG linear luminance (`10%` band) for adaptive status scrim (`0.16..0.65`), and 4-corner lifted rim colors. `ArtworkMeshBackdrop.kt:190-200` delegates animated swirl to closed-source `:applemusicblur` (`libzenith_swirl.so`). | Implement full-screen Now Playing with synced lyrics + tap-to-seek + live translation toggle + queue drawer + **100% open-source WebGL2 fluid Artwork Swirl** driven by **Rust/WASM OKLCH dominant palette extraction** and real-time audio energy. |
+| Area | Aether Decision |
+|---|---|
+| **Color System & Accent** | Pure OLED dark (`#000000`) + crisp light (`#FFFFFF`) surface hierarchy with **8 curated accents** (`crimson`, `amber`, `emerald`, `cyan`, `azure`, `indigo`, `violet`, `rose`) exposed as CSS custom properties and persisted in `/api/settings` (§8.1, §8.2). |
+| **Typography & Shapes** | Continuous squircle radii (`8/12/16/20/28px`, full pills `9999px`) and **100% open-source** typography (`Plus Jakarta Sans` / `Inter` + `Noto Sans Thai` + system fallback) (§8.3). |
+| **Liquid Glass & Rim** | Native CSS: `backdrop-filter` blur + saturation, top/bottom specular inset borders, `0.5px` contact hairline, adaptive light/dark glass bodies, and full `reduceMotion` / solid fallback mode (§8.1). |
+| **Floating Nav & MiniPlayer** | Floating Liquid Glass bottom pill nav (mobile) + glass sidebar (desktop `>= 1024px`) + floating MiniPlayer pill with horizontal swipe-to-skip (`72px` threshold, `tanh` rubber-band squish), spring-press micro-interactions, and a smooth expand transition into full-screen Now Playing. |
+| **Main Screens** | 4 core tabs (**Home**, **Explore**, **Search**, **Library**) plus **Local Music**, **Replay**, **Equalizer**, **Settings**, and **Download APK Hub (`/download`)**, supporting responsive desktop & mobile layouts (§8.4). |
+| **Now Playing, Lyrics & Backdrop** | Full-screen Now Playing with synced lyrics + tap-to-seek + live translation toggle + queue drawer + **100% open-source WebGL2 fluid Artwork Swirl** driven by **Rust/WASM OKLCH dominant palette extraction** and real-time audio energy (§6). |
 
-### 1.2 Observed Zenith InnerTube & Stream Pipeline
+### 1.2 InnerTube, Streaming & Lyrics Facts
 
-- **Endpoints (`shared/.../innertube/Innertube.kt:85-106, 637-850`):**
-  - Primary Music API base: `https://music.youtube.com/youtubei/v1/{endpoint}?prettyPrint=false&hl={hl}`
-  - Plain Web `next` (anonymous): `https://www.youtube.com/youtubei/v1/next?prettyPrint=false`
-  - Anonymous Visitor ID bootstrap: `GET https://www.youtube.com/sw.js_data` (strip leading anti-hijacking prefix line `)]}'\n`, recursively match regex `Cg[A-Za-z0-9_%-]{40,}`).
-  - Clients observed in `Innertube.kt` and `PlayerClient.kt:46-112`:
-    - `WEB_REMIX` (`X-YouTube-Client-Name: 67`, version scraped from `music.youtube.com` shell or fallback `1.20260707.12.00`, `Origin: https://music.youtube.com`)
-    - `ANDROID_MUSIC` (`X-YouTube-Client-Name: 21`, version `7.21.50` for timed lyrics / `8.39.42` for media)
-    - `ANDROID_VR` (`clientVersion: 1.65.10` / `1.43.32`, Oculus Quest UA, no `Origin`/`Referer`)
-    - `IOS` (`clientVersion: 21.26.4` / `21.29.1`, iPhone16,2 iOS 18 UA, no `Origin`/`Referer`)
-    - `ANDROID` (`clientVersion: 21.26.364`, Pixel 9 Pro Android 15 UA)
-    - `TVHTML5` (`clientVersion: 7.20260707.07.00`, Tizen Smart-TV UA, `Origin: https://www.youtube.com`)
-    - `WEB` (`X-YouTube-Client-Name: 1`, `2.20260708.00.00`, `Origin: https://www.youtube.com`)
-- **Browse IDs & Search Filter Params (`YtMusicRepository.kt`, `Models.kt:507-514`):**
-  - Home: `FEmusic_home`
-  - Explore: `FEmusic_explore`
-  - New Releases: `FEmusic_new_releases`
-  - Charts: `FEmusic_charts` (with `formData: { selectedValues: [countryCode] }`, `"ZZ"` = Global, `"TH"` = Thailand)
-  - Moods & Genres: `FEmusic_moods_and_genres`
-  - Search Suggestions: `POST music/get_search_suggestions` `{ "input": "<query>" }`
-  - Search Filter `params` (`Models.kt:509-513`):
-    - `all`: `null`
-    - `songs`: `"EgWKAQIIAWoKEAkQChAFEAMQBA=="`
-    - `videos`: `"EgWKAQIQAWoKEAkQChAFEAMQBA=="`
-    - `albums`: `"EgWKAQIYAWoKEAkQChAFEAMQBA=="`
-    - `artists`: `"EgWKAQIgAWoKEAkQChAFEAMQBA=="`
-    - `playlists`: `"EgWKAQIoAWoKEAkQChAFEAMQBA=="`
-  - Radio / Watch Queue: `POST next` `{ "videoId": id, "playlistId": "RDAMVM" + id, "isAudioOnly": true }`
-- **Chunked Range Streaming & Probe (`PlayerClient.kt:145-158`, `ChunkedDataSource.kt:15-160`, `StreamResolver.kt:950-1085`):**
-  - Unbounded `GET` to `googlevideo.com` is throttled to ~15.5 kB/s; bounded `Range` requests run at line rate (~5.7 MB/s).
+- **InnerTube:** Client profiles are in §3.1. Browse IDs, search filter `params` and parser paths are in §3.2.
+- **Range Streaming:**
+  - Unbounded `GET` to `googlevideo.com` is throttled to ~15.5 kB/s; bounded `Range` requests run at line rate (~5.7 MB/s). Every upstream read is therefore a bounded chunk (§3.3).
   - Chunk caps: `512 KiB` (`524_288 B`) for `c=ANDROID_VR` or `c=TVHTML5_SIMPLY*`; `1 MiB` (`1_048_576 B`) for all other `googlevideo.com` clients.
-  - Probe rule: test at `AUTH_BOUNDARY_BYTES = 1_048_576` (when `clen > 1_048_576 + 16_384`) and verify HTTP 2xx, `Content-Type: audio/*`, and at least `16 KiB` body arrives within 6s.
-  - Media request MUST replay the exact `User-Agent` (and `Origin`/`Referer` only for browser clients) matching the `c=`/`cver=` query parameter baked into the `googlevideo.com` URL.
-- **Lyrics & Translation (`LrcLib.kt:23-246`, `LyricsTranslation.kt:67-490`):**
-  - LRCLIB: `GET https://lrclib.net/api/get?track_name=&artist_name=&duration=` (exact seconds) → fallback `GET https://lrclib.net/api/search?track_name=&artist_name=` selecting closest `duration` with non-blank `syncedLyrics`. Strip noise tags (`(Official Video)`, `(From ...)`, `[...]`, `| ...`) before query.
-  - Google Translate free batch endpoint: `POST https://translate.googleapis.com/translate_a/single` form-encoded (`client` fallback sequence `gtx` → `dict-chrome-ex` → `webapp`, `sl=auto`, `tl=<target>`, `dt=t`, `q=<payload>`), batching lines up to `3500` chars separated by private-use marker `\uE0000001\uE001`, falling back to newline split if markers are reordered.
+  - A media request MUST replay the exact `User-Agent` (and `Origin`/`Referer` only for browser clients) matching the `c=`/`cver=` query parameter baked into the `googlevideo.com` URL.
+- **Resilience:** YouTube's gradual rollout of SABR-only and PO-Token-gated progressive clients means a resolver that relies on a single client will intermittently return HTTP 403 / `LOGIN_REQUIRED`. Aether MUST layer several InnerTube clients with a **Piped / Invidious public API fallback** pool and strict per-client probe + chunked proxy streaming.
+- **Lyrics (LRCLIB):** `GET https://lrclib.net/api/get?track_name=&artist_name=&duration=` (exact seconds) → fallback `GET https://lrclib.net/api/search?track_name=&artist_name=` selecting the closest `duration` with non-blank `syncedLyrics` → broad `q=<title> <artist>` search. Noise tags are stripped from the title and artist before the query.
+- **Translation:** Google Translate free batch endpoint `POST https://translate.googleapis.com/translate_a/single` form-encoded (`client` fallback sequence `gtx` → `dict-chrome-ex` → `webapp`, `dt=t`), batching lines up to `3500` chars separated by private-use markers (`\uE000` + 4-digit line index + `\uE001`), falling back to a newline split if the markers do not survive.
 
-### 1.3 Observed Zenith Rust DSP (`native/zenith_dsp/src/`)
+### 1.3 DSP Math (`crates/aether-dsp/src/`)
 
-- **Equalizer (`equalizer.rs:1-374`, `EqualizerCurve.kt:1-221`, `PeakLimiter.kt:1-55`):**
-  - Cytomic / Andrew Simper **trapezoidal 2-integrator State-Variable Filter (SVF)**, 10 slots, Float32:
+- **Equalizer (`equalizer.rs`):**
+  - Cytomic / Andrew Simper **trapezoidal 2-integrator State-Variable Filter (SVF)**, 10 bands:
     - `A = 10^(gainDb / 40)`, `base = tan(PI * clamp(hz, 10, 0.45 * sr) / sr)`.
     - **Bell:** `g = base`, `k = 1/(Q * A)`, `mix = (1, k*(A^2 - 1), 0)`.
     - **LowShelf:** `g = base / sqrt(A)`, `k = 1/Q`, `mix = (1, k*(A - 1), A^2 - 1)`.
     - **HighShelf:** `g = base * sqrt(A)`, `k = 1/Q`, `mix = (A^2, k*(1 - A)*A, 1 - A^2)`.
     - Integrator coefficients: `a1 = 1 / (1 + g*(g + k))`, `a2 = g * a1`, `a3 = g * a2`.
     - Per-sample step: `v3 = in - ic2`, `v1 = a1*ic1 + a2*v3`, `v2 = ic2 + a2*ic1 + a3*v3`, `ic1 = 2*v1 - ic1`, `ic2 = 2*v2 - ic2`, `out = mix_in*in + mix_band*v1 + mix_low*v2`.
-  - Parameter gliding every `64` frames (`GLIDE_RATE = 0.08`, linear for dB/balance, geometric `exp(ln)` for Q); denormal flush `< 1e-12`; flat bypass threshold `|gain| < 0.01 dB`, `|balance| < 0.0005`.
-  - Auto-preamp makeup: sample summed analog magnitude response over 96 log-spaced points (`20 Hz..20 kHz`), set `preampDb = -0.5 * peakBoostDb`.
-  - Peak limiter (`PeakLimiter.kt`): instant attack (`wanted = CEILING / peak` when `peak > 0.985`), exponential release (`RELEASE_SECONDS = 0.1`, `releaseCoef = 1 - exp(-1/(0.1 * sr))`).
+  - Parameter gliding every `64` frames (`GLIDE_RATE = 0.08`); denormal flush `< 1e-12`; settled thresholds `0.01 dB` for gain and `0.0005` for balance.
+  - Auto-preamp makeup: sample the summed analog magnitude response over 96 log-spaced points, set `preampDb = -0.5 * peakBoostDb`.
   - Balance (stereo): `L = preamp * min(1, 1 - balance)`, `R = preamp * min(1, 1 + balance)`.
-- **Transition Filter (`transition.rs:1-413`):**
-  - 24 dB/octave 2-stage Butterworth SVF low-pass (`OPEN_HZ = 20_000`) & high-pass (`OFF_HZ = 20`) with stage Qs `BUTTERWORTH_Q = [0.54120, 1.30656]`, geometric cutoff glide (`GLIDE_RATE = 0.05` per 64 frames), integrator clear when parked.
-- **PCM / Resampler / Aligner (`pcm.rs`, `resample.rs`, `align.rs`):**
-  - `pcm.rs`: i16 LE interleaved → Float32 `[-1, 1]` (`/ 32768.0`).
-  - `resample.rs`: polyphase windowed-sinc f64 resampler (4-lane unrolled dot product).
-  - `align.rs`: RMS envelope + `realfft` cross-correlation for track alignment.
-
-### 1.4 Observed Zenith Security / Privacy / Distribution Deficits (Fixed in Aether)
-
-1. **Unconditional Telemetry Ping (`Presence.kt:37-116`):** Posts `{ id: UUID, platform, open }` every 300s to `https://api.bitchord.kushagrasingh.in/api/presence`.
-2. **48-Hour Mandatory Update Lockout (`AppUpdateChecker.kt:48-56`):** Blocks dismissal once a GitHub Release is `>= 2 days` old (`FORCE_AFTER_MILLIS`), and requests `REQUEST_INSTALL_PACKAGES` (`AndroidManifest.xml:48`).
-3. **Cloud Backup Enabled (`AndroidManifest.xml:75`):** `android:allowBackup="true"`.
-4. **Closed-Source Binary Blob (`:applemusicblur` / `libzenith_swirl.so`, 287 KB):** Proprietary build-gated native module absent from public source.
-5. **Proprietary Font Redistribution & ToS Risk Integrations:** Bundles Apple SF Pro Display OTFs; scrapes Discord user tokens (`DiscordLoginScreen.kt`) and Spotify `sp_dc` cookies; executes third-party QuickJS plugins.
-
-### 1.5 Inferences & Unknowns
-
-- **Inference:** YouTube's gradual rollout of SABR-only and PO-Token-gated progressive clients means any YouTube-only resolver relying exclusively on direct `WEB_REMIX` or unauthenticated `ANDROID` clients will intermittently return HTTP 403 / `LOGIN_REQUIRED`. Therefore, Aether MUST layer direct multi-client InnerTube (`ANDROID_VR` → `IOS` → `ANDROID_MUSIC` → `WEB_REMIX`) with a resilient **Piped / Invidious public API fallback** pool and strict per-client probe + chunked proxy streaming.
-- **Unknowns:** Exact internal coefficient tables inside Zenith's closed-source `libzenith_swirl.so` and JitPack `innertubex-android:v0.14.0` were not decompiled instruction-by-instruction; Aether does not depend on either and uses clean-room open-source designs throughout.
+- **Peak limiter (`limiter.rs`):** soft knee from `0.90`, ceiling `0.985`, instant attack, exponential release (`LIMITER_RELEASE_SECONDS = 0.1`, `releaseCoef = 1 - exp(-1/(0.1 * sr))`).
+- **Transition filter (`transition.rs`):** 24 dB/octave 2-stage Butterworth SVF low-pass (`TRANSITION_OPEN_HZ = 20_000`) & high-pass (`TRANSITION_OFF_HZ = 20`) with stage Qs `[0.54120, 1.30656]` and cutoff glide (`GLIDE_RATE = 0.05` per 64 frames).
 
 ---
 
@@ -303,7 +257,7 @@ license = "MIT"
 }
 ```
 - **Visitor Data Minting:** On first call (or after bot/403 refusal), `GET https://www.youtube.com/sw.js_data` with Chrome UA, strip first line (`)]}'`), recursively find string matching `^Cg[A-Za-z0-9_%-]{40,}$`, cache in memory (TTL 6 hours), and send both in `context.client.visitorData` and header `X-Goog-Visitor-Id`.
-- **Locale Mapping:** For `language = "th"`, send `hl = "th"`, `gl = "TH"`, `Accept-Language: th,en-US;q=0.8,en;q=0.7` (except Charts which uses explicit `?country=`). For `language = "en"`, send `hl = "en"`, `gl = "US"` (or omit `gl` on Search so YouTube uses natural regional relevance, matching Zenith's `LocaleTags.ytSearchGl`).
+- **Locale Mapping:** For `language = "th"`, send `hl = "th"`, `gl = "TH"`, `Accept-Language: th,en-US;q=0.8,en;q=0.7` (except Charts which uses explicit `?country=`). For `language = "en"`, send `hl = "en"`, `gl = "US"` (or omit `gl` on Search so YouTube uses natural regional relevance).
 
 ### 3.2 Exact InnerTube Browse & Parser Paths
 
@@ -595,7 +549,7 @@ Enable `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`. Core tables store
 
 ### 5.1 Aether 10-Band Parametric SVF Layout (`crates/aether-dsp`)
 
-Upgrading Zenith's 7-band manual layout to a full **10-band audiophile graphic EQ** while keeping Zenith's proven trapezoidal Cytomic SVF math, 64-frame parameter gliding, auto-preamp makeup, and 100ms release peak limiter:
+A full **10-band audiophile graphic EQ** built on trapezoidal Cytomic SVF math, 64-frame parameter gliding, auto-preamp makeup, and a 100ms release peak limiter (§1.3):
 
 | Slot | Center Freq (Hz) | Filter Kind | Default Q | Notes |
 |---|---|---|---|---|
@@ -747,7 +701,7 @@ export function extract_swirl_palette(rgba: Uint8Array, width: number, height: n
 
 ## 6. 100% Open-Source WebGL2 Artwork Swirl & OKLCH Palette Specification
 
-Replaces Zenith's closed-source `:applemusicblur` / `libzenith_swirl.so` with a **100% clean-room open-source** pipeline combining Rust/WASM OKLCH color science + WebGL2 fluid fragment shader.
+A **100% clean-room open-source** pipeline combining Rust/WASM OKLCH color science + WebGL2 fluid fragment shader.
 
 ### 6.1 OKLCH Palette Extraction (`crates/aether-dsp/src/palette.rs`)
 
@@ -1085,16 +1039,16 @@ All UI strings MUST use these canonical keys (`web/src/i18n/en.ts` & `web/src/i1
 
 ## 9. Security, Privacy & Clean-Room Hardening Checklist
 
-Every security, privacy, and licensing issue observed in Zenith is explicitly eliminated in Aether:
+Every risk below is explicitly eliminated in Aether:
 
-| # | Observed Zenith Issue (Evidence) | Aether Clean-Room Fix & Verification Rule | Owner |
+| # | Risk | Aether Rule & Verification | Owner |
 |---|---|---|---|
-| 1 | **Unconditional presence telemetry** (`Presence.kt:109` → `api.bitchord.kushagrasingh.in/api/presence`) | **Zero telemetry / zero analytics / zero presence pings.** No background heartbeats or install UUIDs transmitted anywhere. | All |
-| 2 | **48-hour forced update lockout & `REQUEST_INSTALL_PACKAGES`** (`AppUpdateChecker.kt:55`, `AndroidManifest.xml:48`) | **No auto-updater, no lockout timer, no `REQUEST_INSTALL_PACKAGES`.** Users manually download updates from `/download` whenever they choose. | `android-apk`, `web-ui` |
-| 3 | **`android:allowBackup="true"`** (`AndroidManifest.xml:75`) | Set **`android:allowBackup="false"`** and `android:fullBackupContent="false"` in `AndroidManifest.xml`. | `android-apk` |
-| 4 | **Closed-source `:applemusicblur` / `libzenith_swirl.so`** (`ArtworkMeshBackdrop.kt:190-200`) | **100% open-source** Rust/WASM OKLCH palette (`aether-dsp/src/palette.rs`) + WebGL2 fluid Swirl fragment shader (`web/src/visual/SwirlBackdrop.tsx`). | `rust-dsp-wasm`, `web-ui` |
-| 5 | **Proprietary Apple SF Pro Display OTF redistribution** (`Theme.kt:140`) | **100% open-source fonts** (`Plus Jakarta Sans` / `Inter` / `Noto Sans Thai` + system fallback). Zero Apple font binaries. | `web-ui`, `android-apk` |
-| 6 | **Discord user-token scraping, Spotify `sp_dc` harvesting & QuickJS arbitrary plugin execution** | **Completely omitted.** No third-party account credential scraping, no embedded JS plugin runtime, no XOR-obfuscated `BuildConfig` secrets. | All |
+| 1 | **Presence telemetry** | **Zero telemetry / zero analytics / zero presence pings.** No background heartbeats or install UUIDs transmitted anywhere. | All |
+| 2 | **Forced update lockout & `REQUEST_INSTALL_PACKAGES`** | **No auto-updater, no lockout timer, no `REQUEST_INSTALL_PACKAGES`.** Users manually download updates from `/download` whenever they choose. | `android-apk`, `web-ui` |
+| 3 | **App data copied by cloud backup** | Set **`android:allowBackup="false"`** and `android:fullBackupContent="false"` in `AndroidManifest.xml`. | `android-apk` |
+| 4 | **Closed-source native binaries** | **100% open-source** Rust/WASM OKLCH palette (`aether-dsp/src/palette.rs`) + WebGL2 fluid Swirl fragment shader (`web/src/visual/SwirlBackdrop.tsx`). | `rust-dsp-wasm`, `web-ui` |
+| 5 | **Proprietary font redistribution** | **100% open-source fonts** (`Plus Jakarta Sans` / `Inter` / `Noto Sans Thai` + system fallback). Zero Apple font binaries. | `web-ui`, `android-apk` |
+| 6 | **Third-party account token scraping & arbitrary plugin execution** | **Completely omitted.** No third-party account credential scraping, no embedded JS plugin runtime, no XOR-obfuscated `BuildConfig` secrets. | All |
 | 7 | **SSRF risk on `/api/artwork?url=`** (New Web/Server attack surface) | Strict validator in `aether-core/src/security.rs`: (a) scheme MUST be `https`; (b) no embedded `username:password@` in URL; (c) host MUST match allowlist (`lh3.googleusercontent.com`, `*.googleusercontent.com`, `i.ytimg.com`, `*.ytimg.com`, `yt3.ggpht.com`, `*.ggpht.com`, `img.youtube.com`); (d) resolve DNS and reject loopback/private/link-local/ULA/multicast IPs; (e) HTTP redirects disabled (`reqwest::redirect::Policy::none()`) or re-validated; (f) response `Content-Type` MUST start with `image/`; (g) max 10 MiB body, 10s timeout. | `rust-core-server` |
 | 8 | **Path traversal & malicious upload on `/api/local/*`** | Never construct paths from user-supplied filenames. Store files strictly as `<dataDir>/local/<uuid>.<ext>` where `<uuid>` is server-generated `Uuid::new_v4()` and `<ext>` is from allowlist `{mp3, flac, wav, ogg, m4a}`. Validate magic bytes (`ID3`/`0xFF 0xE0` mask, `fLaC`, `RIFF`+`WAVE`, `OggS`, `ftyp`), cap upload size at 150 MiB, and validate `:id` path params strictly as UUID (`Uuid::parse_str`). | `rust-core-server` |
 | 9 | **Input injection on `:videoId` / `:browseId` / `country`** | Validate `videoId` with `^[A-Za-z0-9_-]{11}$`, `browseId` with `^[A-Za-z0-9_-]{2,128}$`, `country` with `^[A-Z]{2}$`. Reject invalid inputs with `400 BAD_REQUEST`. | `rust-core-server` |
