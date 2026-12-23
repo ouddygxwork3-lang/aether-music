@@ -88,6 +88,7 @@ pub extern "system" fn Java_app_aethermusic_player_NativeBridge_startServer(
             web_dir: web_opt,
             apk_dir: None,
             is_android: true,
+            password: None,
         };
 
         let loopback = SocketAddr::new(IpAddr::V4(Ipv4Addr::LOCALHOST), 0);

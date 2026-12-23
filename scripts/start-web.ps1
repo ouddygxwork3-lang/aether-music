@@ -1,10 +1,11 @@
 # Aether Music Player — One-Click Windows Web & LAN Launcher (PowerShell 5.1+)
-# Usage: .\scripts\start-web.ps1 [-Port 8765] [-HostAddr 0.0.0.0] [-OpenBrowser]
+# Usage: .\scripts\start-web.ps1 [-Port 8765] [-HostAddr 0.0.0.0] [-Password <pw>] [-OpenBrowser]
 
 param(
     [int]$Port = 8765,
     [string]$HostAddr = "0.0.0.0",
     [string]$DataDir = "",
+    [string]$Password = "",
     [switch]$OpenBrowser
 )
 
@@ -80,6 +81,9 @@ $env:AETHER_PORT     = "$Port"
 $env:AETHER_WEB_DIR  = $WebDistDir
 $env:AETHER_DATA_DIR = $DataDir
 $env:AETHER_APK_DIR  = $ApkDir
+if ($Password) {
+    $env:AETHER_PASSWORD = $Password
+}
 if (-not $env:RUST_LOG) {
     $env:RUST_LOG = "aether_server=info,aether_core=info"
 }

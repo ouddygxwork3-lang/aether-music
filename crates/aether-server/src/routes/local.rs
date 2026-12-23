@@ -118,7 +118,7 @@ pub async fn local_artwork(
             (header::CONTENT_TYPE, ct),
             (
                 header::CACHE_CONTROL,
-                HeaderValue::from_static("public, max-age=86400"),
+                HeaderValue::from_static("private, max-age=86400"),
             ),
             (
                 header::X_CONTENT_TYPE_OPTIONS,

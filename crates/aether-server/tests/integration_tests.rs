@@ -53,6 +53,7 @@ async fn server_endpoints_security_library_local_and_apk_e2e() {
         web_dir: Some(web_dir),
         apk_dir: Some(apk_dir),
         is_android: false,
+        password: None,
     };
 
     let (port, shutdown_tx, _handle) =
@@ -283,6 +284,7 @@ async fn live_innertube_stream_and_lyrics_smoke_test() {
         web_dir: None,
         apk_dir: None,
         is_android: false,
+        password: None,
     };
 
     let (port, shutdown_tx, _handle) =
