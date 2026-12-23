@@ -1,7 +1,12 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { LogIn } from 'lucide-react';
 import { api, ApiError } from '../api/client';
-import { getRemoteServerUrl, setRemoteServerUrl } from '../bridge/android';
+import {
+  getRemoteServerUrl,
+  pushNativePlaybackState,
+  setNativeTransitioning,
+  setRemoteServerUrl,
+} from '../bridge/android';
 import type { TranslationKey } from '../i18n';
 import { useSettings } from '../store/SettingsContext';
 
@@ -11,6 +16,13 @@ export const LoginPage: React.FC = () => {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<TranslationKey | null>(null);
+
+  // A 401 during playback unloads the player before it can report the stop, which would leave the
+  // Android service holding its notification and wake lock.
+  useEffect(() => {
+    setNativeTransitioning(false);
+    pushNativePlaybackState(false, 0, 0, 1);
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
