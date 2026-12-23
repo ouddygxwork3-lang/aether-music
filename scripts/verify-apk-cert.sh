@@ -3,7 +3,8 @@
 # Fails unless the APK is signed by the pinned release certificate (android/signing-cert.sha256).
 # Android refuses to update an installed app when the signing certificate changes.
 set -euo pipefail
-apk="${1:?usage: verify-apk-cert.sh <apk>}"
+[ $# -eq 1 ] || { echo "usage: verify-apk-cert.sh <apk> (exactly one)" >&2; exit 2; }
+apk="$1"
 expected="$(tr -d '[:space:]' < "$(dirname "$0")/../android/signing-cert.sha256")"
 apksigner="$(command -v apksigner || ls "${ANDROID_HOME:-/nonexistent}"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -n1 || true)"
 [ -n "$apksigner" ] || { echo "apksigner not found (PATH or ANDROID_HOME/build-tools)" >&2; exit 2; }
