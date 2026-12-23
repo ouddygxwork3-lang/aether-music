@@ -85,20 +85,44 @@ docker run -d --name aether -p 8765:8765 -v aether_data:/data -e AETHER_PASSWORD
 2. Set the repository secrets `AETHER_KEYSTORE_BASE64` and `AETHER_KEYSTORE_PASSWORD` (plus `AETHER_KEY_ALIAS` and `AETHER_KEY_PASSWORD` if they differ from the defaults). Without the keystore, CI still builds an APK but names it `…-testkey`, and it cannot be released.
 3. Run `.github/workflows/release.yml` with the build's run ID and the tag. It refuses an APK whose version does not match the tag or whose certificate does not match [`android/signing-cert.sha256`](android/signing-cert.sha256).
 
-### Updating from v1.0.1 on Android
+### Updating to v1.0.2 on Android
 
-The v1.0.1 APK was signed with a different key, so Android cannot update it in place. Uninstalling deletes the library, and the export button does not save a file inside the app, so back up through a browser first:
+**From v1.0.0:** install the new APK over the old app. Nothing is lost.
+
+**From v1.0.1:** that APK was signed with a different key, so Android refuses to install the new one over it. Uninstalling deletes the library, and the export button in v1.0.1 does not save a file inside the app, so back up through a browser first:
 
 1. In the app, open **Settings** and note the **Endpoint** (`127.0.0.1:<port>`). Leave the app open in the background.
 2. Open `http://127.0.0.1:<port>/settings` in Chrome on the same phone, tap **Export Full Backup JSON** and check that the file is in Downloads.
-3. Uninstall v1.0.1 and install the new APK.
-4. Open the new app's Endpoint in Chrome the same way and tap **Restore Backup JSON**.
+3. Uninstall v1.0.1 and install v1.0.2.
+4. In the new app, open **Settings**, tap **Restore Backup JSON** and pick the file.
 
-The backup holds settings, likes and playlists. It does not hold uploaded audio files or listening history.
+The backup holds settings, likes and playlists. It does not hold uploaded audio files or listening history. This is needed once: later versions install over v1.0.2.
 
 ---
 
 ## Changelog
+
+### v1.0.2 (versionCode 10002) — Working Media Buttons, Real Backups & LAN Password
+
+> **Updating from v1.0.1 on Android?** Back up first: that version has to be uninstalled once. See [Updating to v1.0.2 on Android](#updating-to-v102-on-android).
+
+**Android**
+- **Lock screen, notification and headset buttons keep working.** Play, pause, previous, next and seek went dead a while after the app was opened. With shuffle on, Next is also offered on the last song of the queue.
+- **Exports save a real file.** Library backups, playlists, lyric cards and Replay posters open the system "save as" picker. Before, the app reported success and saved nothing. No new permission is needed.
+- **Backups can be restored inside the app.** The file picker accepts `.json`, and the app says when a file is not an Aether backup or when some items could not be restored.
+- **Album art on the lock screen** also loads from a password-protected remote server.
+
+**Playback**
+- Skipping a song while it was still loading no longer leaves that song stuck when it is played again.
+
+**Security**
+- **Optional password for LAN servers** (`AETHER_PASSWORD`) with a login page. See [Password & LAN](#password--lan).
+- Other websites can no longer call the API of a running Aether server.
+- Backup files no longer contain the translation API key. Files exported by older versions may still hold it, so take care when sharing them.
+
+**Releases**
+- The APK is signed with the permanent key again, and a release is refused if the certificate does not match.
+- The project now has an [MIT license](LICENSE).
 
 ### v1.0.1 (versionCode 2) — Android Background Track-Transition Audio Fix
 - **Kept WebView audio pipeline alive across background track switches:** Added `AetherWebView` to retain `View.VISIBLE` internally while playing, transitioning, or inside the pause grace period, while pausing WebGL2 Swirl and SpectrumVisualizer drawing via `window.__aetherAppVisibility(false)` to save GPU/battery.
