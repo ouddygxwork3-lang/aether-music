@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Aether</string>
+    <string name="notification_channel_playback">Playback</string>
+    <string name="notification_channel_playback_desc">Media playback controls and now playing info</string>
+    <string name="action_previous">Previous</string>
+    <string name="action_play">Play</string>
+    <string name="action_pause">Pause</string>
+    <string name="action_next">Next</string>
+    <string name="action_like">Like</string>
+    <string name="action_unlike">Unlike</string>
+    <string name="splash_starting">Starting Aether engine…</string>
+    <string name="splash_extracting">Preparing local web bundle…</string>
+    <string name="splash_connecting_remote">Connecting to remote server…</string>
+    <string name="error_engine_title">Unable to Start Aether</string>
+    <string name="error_remote_title">Remote Server Unreachable</string>
+    <string name="action_retry">Retry</string>
+    <string name="action_revert_local">Revert to Local Engine</string>
+    <string name="share_chooser_title">Share Track</string>
+</resources>

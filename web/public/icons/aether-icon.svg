@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="36" y1="24" x2="476" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#1E1E24"/>
+      <stop offset="50%" stop-color="#0A0A0E"/>
+      <stop offset="100%" stop-color="#050508"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="35%" cy="25%" r="75%">
+      <stop offset="0%" stop-color="#FA243C" stop-opacity="0.72"/>
+      <stop offset="48%" stop-color="#BF5AF2" stop-opacity="0.34"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="prism" x1="156" y1="112" x2="366" y2="396" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF"/>
+      <stop offset="52%" stop-color="#FFE4E9"/>
+      <stop offset="100%" stop-color="#FA243C"/>
+    </linearGradient>
+    <linearGradient id="rim" x1="0" y1="0" x2="0" y2="512" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.42"/>
+      <stop offset="40%" stop-color="#FFFFFF" stop-opacity="0.06"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.18"/>
+    </linearGradient>
+  </defs>
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#bg)"/>
+  <rect x="16" y="16" width="480" height="480" rx="116" fill="url(#glow)"/>
+  <rect x="18" y="18" width="476" height="476" rx="114" stroke="url(#rim)" stroke-width="4"/>
+  <!-- Stylized Aether prism wave -->
+  <path d="M256 108L374 378H318L290 310H222L194 378H138L256 108ZM256 190L234 264H278L256 190Z" fill="url(#prism)"/>
+  <path d="M168 294C204 274 236 274 256 286C276 298 308 298 344 278" stroke="#FFFFFF" stroke-width="14" stroke-linecap="round" stroke-opacity="0.88"/>
+</svg>

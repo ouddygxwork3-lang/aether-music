@@ -1,0 +1,16 @@
+[package]
+name = "aether-android-ffi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "aether_android"
+crate-type = ["cdylib"]
+
+[dependencies]
+aether-server = { workspace = true }
+tokio = { workspace = true }
+jni = { workspace = true }
+once_cell = { workspace = true }
+tracing = { workspace = true }

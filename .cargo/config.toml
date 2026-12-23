@@ -1,0 +1,9 @@
+# Portable Cargo target config for Aether.
+# On Windows, source `scripts/env.ps1` to override CARGO_TARGET_AARCH64_LINUX_ANDROID_LINKER,
+# CC_aarch64_linux_android, CXX_aarch64_linux_android, and AR_aarch64_linux_android with full NDK paths.
+
+[target.aarch64-linux-android]
+linker = "aarch64-linux-android24-clang.cmd"
+
+[target.x86_64-linux-android]
+linker = "x86_64-linux-android24-clang.cmd"

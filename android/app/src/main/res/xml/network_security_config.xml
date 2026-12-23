@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Aether Network Security Policy (§7.1 & §9 row 10):
+  - Global cleartext HTTP traffic is disabled by default.
+  - Cleartext HTTP is permitted ONLY for loopback (127.0.0.1 and localhost) so
+    the WebView and MediaSession artwork loader communicate with the embedded
+    local Rust Axum engine bound to 127.0.0.1:0.
+  - Android's network_security_config does not support RFC 1918 CIDR ranges;
+    user-configured remote servers on external hosts should use HTTPS (TLS).
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

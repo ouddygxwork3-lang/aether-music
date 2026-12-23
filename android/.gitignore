@@ -1,0 +1,9 @@
+# Generated local build artifacts inside android/
+keystore/*.jks
+keystore/*.keystore
+app/src/main/jniLibs/
+app/src/main/assets/web/
+local.properties
+.gradle/
+build/
+app/build/
