@@ -133,14 +133,12 @@ The backup holds settings, likes and playlists. It does not hold uploaded audio 
 
 ---
 
-## Security & Privacy Improvements Over Zenith
+## Security & Privacy
 
-Aether was designed clean-room to eliminate every telemetry, privacy, licensing, and lock-in issue identified during static analysis:
-
-1. **Zero Telemetry & Zero Analytics:** Completely removes background presence pings, install UUID reporting, and third-party analytics SDKs. All listening history, likes, playlists, and Replay stats stay 100% local in SQLite.
-2. **No Forced Update Lockouts:** Removes mandatory 48-hour update lockout gates and omits `REQUEST_INSTALL_PACKAGES`. Users install updates manually whenever they choose via `/download`.
-3. **100% Open-Source Stack:** Replaces closed-source native blur binaries (`libzenith_swirl.so`) with an open-source Rust/WASM OKLCH extractor + WebGL2 fluid Swirl shader, and replaces proprietary Apple SF Pro fonts with open-source `Plus Jakarta Sans` + `Noto Sans Thai`.
-4. **No Credential Scraping or Arbitrary Plugin Runtimes:** Omits Discord token scraping, Spotify cookie harvesting, obfuscated secrets, and unverified JS plugin execution.
+1. **Zero Telemetry & Zero Analytics:** No background presence pings, install UUID reporting, or third-party analytics SDKs. All listening history, likes, playlists, and Replay stats stay 100% local in SQLite.
+2. **No Forced Update Lockouts:** The app never locks you out for skipping an update and does not request `REQUEST_INSTALL_PACKAGES`. Users install updates manually whenever they choose via `/download`.
+3. **100% Open-Source Stack:** The artwork Swirl is an open-source Rust/WASM OKLCH extractor + WebGL2 fluid shader, and the fonts are the open-source `Plus Jakarta Sans` + `Noto Sans Thai`.
+4. **No Credential Scraping or Arbitrary Plugin Runtimes:** No Discord token scraping, Spotify cookie harvesting, obfuscated secrets, or unverified JS plugin execution.
 5. **Hardened Server & Android Boundaries:**
    - **SSRF Protection (`/api/artwork`):** Strict HTTPS-only allowlisted image hostnames + DNS resolution rejecting loopback/private/link-local/CGNAT/ULA IPs + re-validated redirects + 10 MiB body cap.
    - **Upload & Path-Traversal Hardening (`/api/local/*`):** Validates audio magic bytes, enforces 150 MiB limit, validates UUIDs strictly, and stores files exclusively as `<data_dir>/local_audio/<uuid>.<ext>`.
