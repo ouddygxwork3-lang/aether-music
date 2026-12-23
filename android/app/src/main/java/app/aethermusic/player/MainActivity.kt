@@ -86,6 +86,19 @@ class MainActivity : AppCompatActivity() {
         override fun onSaveFile(file: PendingFileSave) = startFileSave(file)
     }
 
+    // PlaybackBridge holds these weakly. Without a field here, the garbage collector takes them and
+    // every lock screen, notification and headset button goes dead.
+    private val mediaActionDispatcher = MediaActionDispatcher { type, positionMs ->
+        dispatchMediaActionToJs(type, positionMs)
+    }
+    private val keepAwakeListener = KeepAwakeListener { keepAwake ->
+        mainHandler.post {
+            if (!isDestroyed && ::webView.isInitialized) {
+                webView.setKeepAwakeInBackground(keepAwake)
+            }
+        }
+    }
+
     private var mainFrameLoadFailed = false
     private var activeTargetIsRemote = false
     private var pendingRemoteReloadRunnable: Runnable? = null
@@ -173,16 +186,8 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        PlaybackBridge.setDispatcher { type, positionMs ->
-            dispatchMediaActionToJs(type, positionMs)
-        }
-        PlaybackBridge.setKeepAwakeListener { keepAwake ->
-            mainHandler.post {
-                if (!isDestroyed && ::webView.isInitialized) {
-                    webView.setKeepAwakeInBackground(keepAwake)
-                }
-            }
-        }
+        PlaybackBridge.setDispatcher(mediaActionDispatcher)
+        PlaybackBridge.setKeepAwakeListener(keepAwakeListener)
         webView.setKeepAwakeInBackground(PlaybackBridge.shouldKeepWebViewAwake())
 
         requestNotificationsIfNeeded()
