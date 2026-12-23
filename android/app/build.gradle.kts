@@ -99,6 +99,7 @@ android {
 
     testOptions {
         unitTests.isIncludeAndroidResources = true
+        unitTests.all { it.testLogging.events("passed", "failed") }
     }
 
     packaging {
