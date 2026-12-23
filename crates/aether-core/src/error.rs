@@ -8,6 +8,9 @@ pub enum AppError {
     BadRequest(String),
 
     #[error("{0}")]
+    Forbidden(String),
+
+    #[error("{0}")]
     ForbiddenHost(String),
 
     #[error("{0}")]
@@ -48,6 +51,7 @@ impl AppError {
     pub fn status_code(&self) -> u16 {
         match self {
             AppError::BadRequest(_) => 400,
+            AppError::Forbidden(_) => 403,
             AppError::ForbiddenHost(_) => 403,
             AppError::NotFound(_) => 404,
             AppError::PayloadTooLarge(_) => 413,
@@ -62,6 +66,7 @@ impl AppError {
     pub fn error_code(&self) -> &'static str {
         match self {
             AppError::BadRequest(_) => "BAD_REQUEST",
+            AppError::Forbidden(_) => "FORBIDDEN",
             AppError::ForbiddenHost(_) => "FORBIDDEN_HOST",
             AppError::NotFound(_) => "NOT_FOUND",
             AppError::PayloadTooLarge(_) => "PAYLOAD_TOO_LARGE",

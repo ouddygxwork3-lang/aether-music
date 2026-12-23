@@ -1,3 +1,4 @@
+mod guard;
 pub mod routes;
 
 use std::net::{IpAddr, SocketAddr, UdpSocket};
@@ -9,14 +10,14 @@ use std::time::{Instant, SystemTime};
 use aether_core::error::AppError;
 use aether_core::CoreServices;
 use axum::extract::DefaultBodyLimit;
-use axum::http::{header, HeaderValue, Method, StatusCode};
+use axum::http::{header, HeaderValue, StatusCode};
+use axum::middleware;
 use axum::response::{IntoResponse, Response};
 use axum::routing::{any, delete, get, post, put};
 use axum::{Json, Router};
 use tokio::net::TcpListener;
 use tokio::sync::{oneshot, RwLock};
 use tokio::task::JoinHandle;
-use tower_http::cors::{Any, CorsLayer};
 use tower_http::services::{ServeDir, ServeFile};
 
 use crate::routes::{browse, library, local, lyrics, media, system};
@@ -113,26 +114,6 @@ pub type ApiResult<T> = std::result::Result<T, ApiError>;
 
 /// Builds the complete Aether HTTP router (`/api/*` + static Web UI with SPA fallback).
 pub async fn build_router(state: AppState) -> Router {
-    let cors = CorsLayer::new()
-        .allow_origin(Any)
-        .allow_methods([
-            Method::GET,
-            Method::POST,
-            Method::PUT,
-            Method::DELETE,
-            Method::HEAD,
-            Method::OPTIONS,
-        ])
-        .allow_headers(Any)
-        .expose_headers([
-            header::CONTENT_TYPE,
-            header::CONTENT_LENGTH,
-            header::CONTENT_RANGE,
-            header::ACCEPT_RANGES,
-            header::HeaderName::from_static("x-aether-stream-source"),
-            header::HeaderName::from_static("x-aether-bitrate-kbps"),
-        ]);
-
     let upload_route = Router::new()
         .route("/api/local/upload", post(local::upload_local))
         .layer(DefaultBodyLimit::max(160 * 1024 * 1024));
@@ -213,7 +194,7 @@ pub async fn build_router(state: AppState) -> Router {
         // Guarantee unknown /api/* paths return JSON 404 instead of SPA index.html
         .route("/api/{*rest}", any(api_not_found))
         .merge(upload_route)
-        .layer(cors)
+        .layer(middleware::from_fn(guard::reject_cross_site))
         .with_state(state.clone());
 
     // Static Web UI + SPA fallback
