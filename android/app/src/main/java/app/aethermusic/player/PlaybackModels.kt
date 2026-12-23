@@ -35,6 +35,7 @@ internal fun interface KeepAwakeListener {
 /**
  * Process-local bridge connecting PlaybackService (MediaSession/notification controls)
  * with MainActivity's WebView (`window.__aetherMediaAction`).
+ * It keeps only weak references, so callers must hold on to the listeners they set.
  */
 internal object PlaybackBridge {
     @Volatile

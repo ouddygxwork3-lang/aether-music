@@ -196,7 +196,8 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       isPlaying,
       isLiked: isLiked(currentTrack.videoId),
       canSkipPrev: queueIndex > 0 || repeatMode === 'all',
-      canSkipNext: queueIndex < queue.length - 1 || repeatMode === 'all',
+      canSkipNext:
+        queueIndex < queue.length - 1 || repeatMode === 'all' || (shuffle && queue.length > 1),
     });
     pushNativePlaybackState(
       isPlaying,
@@ -211,6 +212,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     queueIndex,
     queue.length,
     repeatMode,
+    shuffle,
     playbackRate,
     isLiked,
   ]);
