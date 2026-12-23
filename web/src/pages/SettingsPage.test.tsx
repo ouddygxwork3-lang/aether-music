@@ -51,6 +51,20 @@ test('in a browser, the backup is still a normal download', async () => {
   expect(downloads).toEqual(['blob:backup aether-library-backup-0000-00-00.json']);
 });
 
+test('the backup leaves out the translation API key but keeps the other settings', async () => {
+  const saveFile = stubAndroidApp();
+  await renderApp(<SettingsPage />, {
+    ...responses,
+    '/api/settings': { language: 'en', crossfadeSeconds: 5, translateApiKey: 'test-key' },
+  });
+  await clickButton('Export Full Backup JSON');
+  await vi.waitFor(() => expect(saveFile).toHaveBeenCalledOnce());
+  const content = Buffer.from(saveFile.mock.calls[0][3], 'base64').toString('utf8');
+  expect(JSON.parse(content).settings).toMatchObject({ language: 'en', crossfadeSeconds: 5 });
+  expect(content).not.toContain('test-key');
+  expect(content).not.toContain('translateApiKey');
+});
+
 const posted = (path: string) =>
   vi.mocked(fetch).mock.calls
     .filter(([url, init]) => url === path && init?.method === 'POST')

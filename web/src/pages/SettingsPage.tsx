@@ -20,7 +20,7 @@ import {
 import { api } from '../api/client';
 import { ACCENT_PRESETS, useSettings } from '../store/SettingsContext';
 import { useLibrary } from '../store/LibraryContext';
-import type { AudioQuality, ThemeMode } from '../types/api';
+import type { AppSettings, AudioQuality, ThemeMode } from '../types/api';
 import {
   getNativeAppInfo,
   getRemoteServerUrl,
@@ -85,10 +85,12 @@ export const SettingsPage: React.FC = () => {
       const detailedPlaylists = await Promise.all(
         playlists.map((p) => api.getPlaylist(p.id).then((r) => r.playlist))
       );
+      // The server sends this secret along with the settings; a backup file gets copied and shared.
+      const { translateApiKey: _secret, ...safeSettings } = settings as AppSettings & { translateApiKey?: string };
       const payload = {
         format: BACKUP_FORMAT,
         exportedAt: new Date().toISOString(),
-        settings,
+        settings: safeSettings,
         likes: likedTracks,
         playlists: detailedPlaylists,
       };
