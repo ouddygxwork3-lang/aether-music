@@ -30,6 +30,9 @@ jobs:
     name: Publish Release Assets
     runs-on: ubuntu-latest
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
       - name: Download verified APK artifact
         uses: actions/download-artifact@v4
         with:
@@ -38,7 +41,7 @@ jobs:
           run-id: ${{ inputs.run_id }}
           path: release-assets
 
-      - name: Verify checksum and publish GitHub Release
+      - name: Verify checksum & signing certificate and publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           REPO: ${{ github.repository }}
@@ -48,6 +51,7 @@ jobs:
         run: |
           ls -lh release-assets
           (cd release-assets && sha256sum -c *.sha256)
+          scripts/verify-apk-cert.sh release-assets/*.apk
           if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
             gh release upload "${TAG}" release-assets/*.apk release-assets/*.sha256 --repo "${REPO}" --clobber
           else

@@ -132,7 +132,10 @@ jobs:
 
           if [ -n "${AETHER_KEYSTORE_BASE64}" ]; then
             printf '%s' "${AETHER_KEYSTORE_BASE64}" | base64 --decode > "${KS_PATH}"
+            echo "APK_ARTIFACT=aether-android-arm64-v8a-apk" >> "$GITHUB_ENV"
           else
+            echo "::warning::AETHER_KEYSTORE_BASE64 is not set; this APK is signed with a throwaway key and cannot be released."
+            echo "APK_ARTIFACT=aether-android-arm64-v8a-apk-testkey" >> "$GITHUB_ENV"
             keytool -genkeypair \
               -keystore "${KS_PATH}" \
               -storetype PKCS12 \
@@ -175,6 +178,9 @@ jobs:
           cp android/app/build/outputs/apk/release/app-release.apk "${APK_OUT}"
 
           "${BUILD_TOOLS}/apksigner" verify --verbose --print-certs "${APK_OUT}"
+          if [[ "${APK_ARTIFACT}" != *-testkey ]]; then
+            scripts/verify-apk-cert.sh "${APK_OUT}"
+          fi
           "${BUILD_TOOLS}/aapt2" dump badging "${APK_OUT}" | head -n 30
           "${BUILD_TOOLS}/aapt2" dump permissions "${APK_OUT}"
 
@@ -196,7 +202,7 @@ jobs:
       - name: Upload Android release APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: aether-android-arm64-v8a-apk
+          name: ${{ env.APK_ARTIFACT }}
           path: |
             dist/apk/Aether-v1.0.1-arm64-v8a.apk
             dist/apk/Aether-v1.0.1-arm64-v8a.apk.sha256
