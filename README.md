@@ -12,7 +12,39 @@
 | **DSP & Color Engine** (`crates/aether-dsp`, `crates/aether-wasm`) | Pure Rust → WebAssembly (`wasm-pack`) | In use during playback: the EQ response curve, auto-preamp, `realfft` spectrum analyzer, and deterministic OKLCH k-means++ swirl palette extraction. The audio itself is processed by Web Audio nodes (10 `BiquadFilterNode` bands from `32 Hz` to `16 kHz`, `StereoPannerNode` balance, `DynamicsCompressorNode` limiter) set to the same band frequencies and preamp. The Rust SVF equalizer and transition filters (`WasmEqualizer`, `WasmTransitionFilter`) are tested but not connected to the audio path yet. |
 | **HTTP Server** (`crates/aether-server`) | Axum 0.8 + Tokio | Serves `/api/*`, compiled SPA (`web/dist`), and the Android APK Distribution Hub (`/api/apk/info`, `/api/apk/download` with live SHA-256). Reused identically on Desktop & Android. |
 | **Web & PWA Frontend** (`web/`) | React 19, TypeScript, Vite 6, Tailwind v4, WebGL2 | True OLED Dark / Light / System themes, 8 accents, Liquid Glass surfaces, 100% open-source GLSL ES 3.00 WebGL2 fluid Artwork Swirl with TPDF dithering, dual-deck Automix crossfade, synced lyrics + shareable PNG cards, Replay stories, offline QR APK hub, and instant **ไทย (`th`) / English (`en`)** i18n. |
-| **Android Standalone App** (`crates/aether-android-ffi`, `android/`) | Rust JNI (`libaether_android.so`) + Kotlin WebView + Foreground `MediaSession` | Runs the exact same Rust Axum engine locally on `127.0.0.1:0` (zero external server required), with lock-screen controls, background playback, and optional Remote Server URL override. |
+| **Android Standalone App** (`crates/aether-android-ffi`, `android/`) | Rust JNI (`libaether_android.so`) + Kotlin WebView + Foreground `MediaSession` | Runs the exact same Rust Axum engine locally on `127.0.0.1:0` (zero external server required), with lock-screen, notification and headset controls, background playback, backup files saved through the system picker, and optional Remote Server URL override. |
+
+---
+
+## Install on Android
+
+You need Android 8.0 or newer on a 64-bit ARM phone (`arm64-v8a`), which covers most phones. No server is needed: the app runs its own.
+
+1. On the phone, open the [latest release](https://github.com/ouddygxwork3-lang/aether-music/releases/latest) and download `Aether-v<version>-arm64-v8a.apk`.
+2. Open the file. If Android asks, allow your browser or file manager to install apps.
+3. Open Aether and tap **Allow** if Android asks about notifications.
+
+If you already have Aether, read [Updating to v1.0.2 on Android](#updating-to-v102-on-android) first.
+
+### Backing up and restoring
+
+From v1.0.2 on, **Export Full Backup JSON** in **Settings** saves a file where you choose, and **Restore Backup JSON** reads it back.
+
+- **In the backup:** settings, likes and playlists.
+- **Not in the backup:** uploaded audio files, listening history and the translation API key. Clearing the app's data or uninstalling it deletes these for good.
+
+### Updating to v1.0.2 on Android
+
+**From v1.0.0:** install the new APK over the old app. Nothing is lost.
+
+**From v1.0.1:** that APK was signed with a different key, so Android refuses to install the new one over it. Uninstalling deletes the library, and the export button in v1.0.1 does not save a file inside the app, so back up through a browser first:
+
+1. In the app, open **Settings** and note the **Endpoint** (`127.0.0.1:<port>`). Leave the app open in the background.
+2. Open `http://127.0.0.1:<port>/settings` in Chrome on the same phone, tap **Export Full Backup JSON** and check that the file is in Downloads.
+3. Uninstall v1.0.1 and install v1.0.2.
+4. In the new app, open **Settings**, tap **Restore Backup JSON** and pick the file.
+
+This is needed once: later versions install over v1.0.2.
 
 ---
 
@@ -55,7 +87,21 @@ Open `http://localhost:8765/` (SQLite library & uploaded local audio persist in 
 
 ### 4. GitHub Actions CI
 
-`.github/workflows/build.yml` automatically builds and verifies the Rust WASM DSP bundle, Web SPA, Linux server binary, `aarch64-linux-android` JNI shared library, and signed Android APK on every push/PR.
+`.github/workflows/build.yml` automatically builds and verifies the Rust WASM DSP bundle, Web SPA, Linux server binary, `aarch64-linux-android` JNI shared library, and signed Android APK on every push to `main` and every pull request into it. The web, Rust and Android tests run in the same job, and a failing test stops the build. Finished APKs are under **Artifacts** on the run's page.
+
+### 5. Run the Tests
+
+```bash
+# Rust (offline tests only)
+cargo test -p aether-dsp -p aether-core -p aether-server -- --skip live_innertube
+
+# Web (needs the WASM bundle)
+wasm-pack build crates/aether-wasm --target web --release --out-dir ../../web/src/wasm
+(cd web && npm ci && npm test && npm run typecheck)
+
+# Android (JDK 17 and Android SDK 35)
+(cd android && ./gradlew testReleaseUnitTest)
+```
 
 ---
 
@@ -83,20 +129,8 @@ docker run -d --name aether -p 8765:8765 -v aether_data:/data -e AETHER_PASSWORD
 
 1. Bump `version` in `Cargo.toml`. The web UI, APK `versionName`/`versionCode`, file names and CI all read it from there.
 2. Set the repository secrets `AETHER_KEYSTORE_BASE64` and `AETHER_KEYSTORE_PASSWORD` (plus `AETHER_KEY_ALIAS` and `AETHER_KEY_PASSWORD` if they differ from the defaults). Without the keystore, CI still builds an APK but names it `…-testkey`, and it cannot be released.
-3. Run `.github/workflows/release.yml` with the build's run ID and the tag. It refuses an APK whose version does not match the tag or whose certificate does not match [`android/signing-cert.sha256`](android/signing-cert.sha256).
-
-### Updating to v1.0.2 on Android
-
-**From v1.0.0:** install the new APK over the old app. Nothing is lost.
-
-**From v1.0.1:** that APK was signed with a different key, so Android refuses to install the new one over it. Uninstalling deletes the library, and the export button in v1.0.1 does not save a file inside the app, so back up through a browser first:
-
-1. In the app, open **Settings** and note the **Endpoint** (`127.0.0.1:<port>`). Leave the app open in the background.
-2. Open `http://127.0.0.1:<port>/settings` in Chrome on the same phone, tap **Export Full Backup JSON** and check that the file is in Downloads.
-3. Uninstall v1.0.1 and install v1.0.2.
-4. In the new app, open **Settings**, tap **Restore Backup JSON** and pick the file.
-
-The backup holds settings, likes and playlists. It does not hold uploaded audio files or listening history. This is needed once: later versions install over v1.0.2.
+3. Merge to `main` and wait for its build to pass.
+4. Run `.github/workflows/release.yml` with that build's run ID and the tag. It refuses an APK whose version does not match the tag or whose certificate does not match [`android/signing-cert.sha256`](android/signing-cert.sha256).
 
 ---
 
