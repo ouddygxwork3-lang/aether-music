@@ -37,8 +37,8 @@
 ```
 
 Outputs a v2+v3 signed APK and checksum ready for sideloading or serving via `/download`:
-- `dist/apk/Aether-v1.0.0-arm64-v8a.apk`
-- `dist/apk/Aether-v1.0.0-arm64-v8a.apk.sha256`
+- `dist/apk/Aether-v1.0.1-arm64-v8a.apk`
+- `dist/apk/Aether-v1.0.1-arm64-v8a.apk.sha256`
 
 ### 3. Run with Docker
 
@@ -56,6 +56,17 @@ Open `http://localhost:8765/` (SQLite library & uploaded local audio persist in 
 ### 4. GitHub Actions CI
 
 `.github/workflows/build.yml` automatically builds and verifies the Rust WASM DSP bundle, Web SPA, Linux server binary, `aarch64-linux-android` JNI shared library, and signed Android APK on every push/PR.
+
+---
+
+## Changelog
+
+### v1.0.1 (versionCode 2) — Android Background Track-Transition Audio Fix
+- **Kept WebView audio pipeline alive across background track switches:** Added `AetherWebView` to retain `View.VISIBLE` internally while playing, transitioning, or inside the pause grace period, while pausing WebGL2 Swirl and SpectrumVisualizer drawing via `window.__aetherAppVisibility(false)` to save GPU/battery.
+- **Prevented Foreground Service & lock drops between tracks:** Added explicit `isTransitioning` bridge state, a **60-second grace period** on user pause, refreshed `PARTIAL_WAKE_LOCK`, and `PendingIntent.getForegroundService` for active media controls (`Prev` / `Play-Pause` / `Next`).
+- **Hardened Dual-Deck Web Audio engine:** Added a sub-audible (`-120 dBFS`) keepalive bridge across track gaps while keeping `AudioContext` active, non-blocking `ctx.resume()` with auto-resume watchdog, clean deck handover before pausing the outgoing deck, and **Web Audio `setValueCurveAtTime` + `setTimeout`** equal-power crossfade (no `requestAnimationFrame` freeze in background).
+- **Single MediaSession & AudioFocus ownership:** Suppressed duplicate `navigator.mediaSession` on Android while keeping Chromium WebView as the sole AudioFocus owner (no competing focus request in `PlaybackService`).
+- **Stream reliability & OEM battery guidance:** Added next-track pre-resolution (~15s before track end), retry/auto-skip recovery watchdog (1 retry, max 3 consecutive skips), and an Android-only Battery Optimization shortcut in Settings (zero new manifest permissions).
 
 ---
 

@@ -46,7 +46,7 @@ async fn server_endpoints_security_library_local_and_apk_e2e() {
 
     // Place a mock APK (ZIP header PK\x03\x04) in apk_dir to test /api/apk/info & /api/apk/download
     let fake_apk_bytes = b"PK\x03\x04mock-aether-apk-payload-for-sha256-check".to_vec();
-    std::fs::write(apk_dir.join("Aether-v1.0.0-arm64-v8a.apk"), &fake_apk_bytes).unwrap();
+    std::fs::write(apk_dir.join("Aether-v1.0.1-arm64-v8a.apk"), &fake_apk_bytes).unwrap();
 
     let config = ServerConfig {
         data_dir,
@@ -249,7 +249,7 @@ async fn server_endpoints_security_library_local_and_apk_e2e() {
         .unwrap();
     assert_eq!(apk_info["available"], true);
     assert_eq!(apk_info["sizeBytes"], fake_apk_bytes.len() as u64);
-    assert_eq!(apk_info["version"], "1.0.0");
+    assert_eq!(apk_info["version"], "1.0.1");
 
     let apk_dl = http
         .get(format!("{base}/api/apk/download"))

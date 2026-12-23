@@ -12,6 +12,7 @@ import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.provider.Settings
 import android.view.View
 import android.webkit.SslErrorHandler
 import android.webkit.ValueCallback
@@ -44,7 +45,7 @@ import java.util.concurrent.Executors
 class MainActivity : AppCompatActivity() {
 
     private lateinit var rootContainer: FrameLayout
-    private lateinit var webView: WebView
+    private lateinit var webView: AetherWebView
     private lateinit var splashOverlay: LinearLayout
     private lateinit var splashStatus: TextView
     private lateinit var errorOverlay: LinearLayout
@@ -62,6 +63,9 @@ class MainActivity : AppCompatActivity() {
     @Volatile
     private var currentWebViewOrigin: String? = null
 
+    @Volatile
+    private var isActivityForeground: Boolean = false
+
     private val bridgeHost = object : NativeBridgeHost {
         override fun getLocalServerPort(): Int = localPort
         override fun getCurrentWebViewOrigin(): String? = currentWebViewOrigin
@@ -75,6 +79,8 @@ class MainActivity : AppCompatActivity() {
             durationMs: Long,
             playbackSpeed: Float,
         ) = handlePlaybackStateUpdated(isPlaying, positionMs, durationMs, playbackSpeed)
+        override fun onTransitioningChanged(transitioning: Boolean) = handleTransitioningChanged(transitioning)
+        override fun onOpenBatteryOptimizationSettings() = openBatteryOptimizationSettings()
     }
 
     private var mainFrameLoadFailed = false
@@ -143,9 +149,29 @@ class MainActivity : AppCompatActivity() {
         PlaybackBridge.setDispatcher { type, positionMs ->
             dispatchMediaActionToJs(type, positionMs)
         }
+        PlaybackBridge.setKeepAwakeListener { keepAwake ->
+            mainHandler.post {
+                if (!isDestroyed && ::webView.isInitialized) {
+                    webView.setKeepAwakeInBackground(keepAwake)
+                }
+            }
+        }
+        webView.setKeepAwakeInBackground(PlaybackBridge.shouldKeepWebViewAwake())
 
         requestNotificationsIfNeeded()
         bootEngineAndLoad()
+    }
+
+    override fun onStart() {
+        super.onStart()
+        isActivityForeground = true
+        dispatchAppVisibilityToJs(true)
+    }
+
+    override fun onStop() {
+        isActivityForeground = false
+        dispatchAppVisibilityToJs(false)
+        super.onStop()
     }
 
     override fun onDestroy() {
@@ -153,9 +179,11 @@ class MainActivity : AppCompatActivity() {
         filePathCallback?.onReceiveValue(null)
         filePathCallback = null
         PlaybackBridge.setDispatcher(null)
+        PlaybackBridge.setKeepAwakeListener(null)
         startupExecutor.shutdownNow()
 
-        val shouldShutdownEngine = isFinishing && !isChangingConfigurations && !PlaybackService.isCurrentlyPlaying()
+        val shouldShutdownEngine =
+            isFinishing && !isChangingConfigurations && !PlaybackService.isActiveOrTransitioning()
         webView.removeJavascriptInterface("AetherNative")
         webView.stopLoading()
         webView.destroy()
@@ -228,7 +256,7 @@ class MainActivity : AppCompatActivity() {
             override fun handleOnBackPressed() {
                 if (webView.canGoBack()) {
                     webView.goBack()
-                } else if (PlaybackService.isCurrentlyPlaying()) {
+                } else if (PlaybackService.isActiveOrTransitioning()) {
                     moveTaskToBack(true)
                 } else {
                     isEnabled = false
@@ -300,6 +328,7 @@ class MainActivity : AppCompatActivity() {
                 if (!mainFrameLoadFailed) {
                     hideSplashAndError()
                 }
+                dispatchAppVisibilityToJs(isActivityForeground)
             }
 
             override fun onReceivedError(
@@ -466,6 +495,19 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun dispatchAppVisibilityToJs(visible: Boolean) {
+        mainHandler.post {
+            if (isDestroyed) return@post
+            val currentOrigin = currentWebViewOrigin ?: return@post
+            val trusted = (localPort in 1..65535 && currentOrigin == "http://127.0.0.1:$localPort") ||
+                (PlaybackBridge.activeRemoteOrigin != null && currentOrigin == PlaybackBridge.activeRemoteOrigin)
+            if (!trusted) return@post
+
+            val script = "window.__aetherAppVisibility && window.__aetherAppVisibility($visible);"
+            webView.evaluateJavascript(script, null)
+        }
+    }
+
     private fun showSplash(statusText: String) {
         errorOverlay.visibility = View.GONE
         splashStatus.text = statusText
@@ -511,15 +553,33 @@ class MainActivity : AppCompatActivity() {
         mainHandler.postDelayed(runnable, 750L)
     }
 
+    private fun handleTransitioningChanged(transitioning: Boolean) {
+        val prev = PlaybackBridge.latestPlaybackState
+        val updated = prev.copy(isTransitioning = transitioning)
+        PlaybackBridge.latestPlaybackState = updated
+        PlaybackBridge.notifyKeepAwakeChanged()
+        PlaybackService.syncPlayback(
+            applicationContext,
+            shouldPromoteForeground = updated.isPlaying || updated.isTransitioning,
+        )
+    }
+
     private fun handleMetadataUpdated(metadata: NowPlayingMetadata) {
         PlaybackBridge.latestMetadata = metadata
         val prev = PlaybackBridge.latestPlaybackState
-        PlaybackBridge.latestPlaybackState = prev.copy(
+        val nextTransitioning = if (metadata.isPlaying) false else prev.isTransitioning
+        val updated = prev.copy(
             isPlaying = metadata.isPlaying,
             positionMs = metadata.positionMs,
             durationMs = metadata.durationMs,
+            isTransitioning = nextTransitioning,
         )
-        PlaybackService.syncPlayback(applicationContext, shouldPromoteForeground = metadata.isPlaying)
+        PlaybackBridge.latestPlaybackState = updated
+        PlaybackBridge.notifyKeepAwakeChanged()
+        PlaybackService.syncPlayback(
+            applicationContext,
+            shouldPromoteForeground = updated.isPlaying || updated.isTransitioning,
+        )
     }
 
     private fun handlePlaybackStateUpdated(
@@ -528,12 +588,35 @@ class MainActivity : AppCompatActivity() {
         durationMs: Long,
         playbackSpeed: Float,
     ) {
-        PlaybackBridge.latestPlaybackState = PlaybackSnapshot(
+        val prev = PlaybackBridge.latestPlaybackState
+        val nextTransitioning = if (isPlaying) false else prev.isTransitioning
+        val updated = PlaybackSnapshot(
             isPlaying = isPlaying,
             positionMs = positionMs,
             durationMs = durationMs,
             playbackSpeed = playbackSpeed,
+            isTransitioning = nextTransitioning,
         )
-        PlaybackService.syncPlayback(applicationContext, shouldPromoteForeground = isPlaying)
+        PlaybackBridge.latestPlaybackState = updated
+        PlaybackBridge.notifyKeepAwakeChanged()
+        PlaybackService.syncPlayback(
+            applicationContext,
+            shouldPromoteForeground = updated.isPlaying || updated.isTransitioning,
+        )
+    }
+
+    private fun openBatteryOptimizationSettings() {
+        try {
+            startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        } catch (_: Exception) {
+            try {
+                val intent = Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.fromParts("package", packageName, null),
+                )
+                startActivity(intent)
+            } catch (_: Exception) {
+            }
+        }
     }
 }

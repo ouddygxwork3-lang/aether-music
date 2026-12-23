@@ -190,7 +190,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               />
               {serverOnline ? t('settings.serverOnline') : t('settings.serverOffline')}
             </span>
-            <span className="font-mono">v1.0.0</span>
+            <span className="font-mono">v1.0.1</span>
           </div>
         </div>
       </aside>

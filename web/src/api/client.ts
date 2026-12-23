@@ -114,12 +114,15 @@ export function displayArtworkUrl(rawUrl: string | null | undefined, size = 480)
 /**
  * Returns the playable audio stream URL for a Track (YouTube proxy or Local audio stream).
  */
-export function trackStreamUrl(track: Track, quality: AudioQuality = 'auto'): string {
+export function trackStreamUrl(track: Track, quality: AudioQuality = 'auto', cacheBust?: number): string {
   if (track.source === 'local' || track.videoId.startsWith('local:')) {
     const id = track.localId || track.videoId.replace(/^local:/, '');
-    return buildUrl(`/api/local/${encodeURIComponent(id)}/stream`);
+    return buildUrl(`/api/local/${encodeURIComponent(id)}/stream`, cacheBust ? { _r: cacheBust } : undefined);
   }
-  return buildUrl(`/api/stream/${encodeURIComponent(track.videoId)}`, { quality });
+  return buildUrl(`/api/stream/${encodeURIComponent(track.videoId)}`, {
+    quality,
+    ...(cacheBust ? { _r: cacheBust } : {}),
+  });
 }
 
 export function shelfItemToTrack(item: ShelfItem): Track | null {
@@ -176,9 +179,10 @@ export const api = {
     }),
 
   // Track & Lyrics
-  resolveTrack: (videoId: string, includeRadio = true) =>
+  resolveTrack: (videoId: string, includeRadio = true, quality?: AudioQuality) =>
     request<TrackResolveResponse>(`/api/track/${encodeURIComponent(videoId)}`, undefined, {
       includeRadio,
+      quality,
     }),
   getLyrics: (params: {
     title: string;

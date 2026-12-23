@@ -21,10 +21,15 @@ internal data class PlaybackSnapshot(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val playbackSpeed: Float = 1.0f,
+    val isTransitioning: Boolean = false,
 )
 
 internal fun interface MediaActionDispatcher {
     fun dispatch(type: String, positionMs: Long?)
+}
+
+internal fun interface KeepAwakeListener {
+    fun onKeepAwakeChanged(keepAwake: Boolean)
 }
 
 /**
@@ -36,10 +41,16 @@ internal object PlaybackBridge {
     private var dispatcherRef: WeakReference<MediaActionDispatcher>? = null
 
     @Volatile
+    private var keepAwakeListenerRef: WeakReference<KeepAwakeListener>? = null
+
+    @Volatile
     var latestMetadata: NowPlayingMetadata? = null
 
     @Volatile
     var latestPlaybackState: PlaybackSnapshot = PlaybackSnapshot()
+
+    @Volatile
+    var isInPauseGracePeriod: Boolean = false
 
     @Volatile
     var localServerPort: Int = 0
@@ -49,6 +60,17 @@ internal object PlaybackBridge {
 
     fun setDispatcher(dispatcher: MediaActionDispatcher?) {
         dispatcherRef = if (dispatcher != null) WeakReference(dispatcher) else null
+    }
+
+    fun setKeepAwakeListener(listener: KeepAwakeListener?) {
+        keepAwakeListenerRef = if (listener != null) WeakReference(listener) else null
+    }
+
+    fun shouldKeepWebViewAwake(): Boolean =
+        latestPlaybackState.isPlaying || latestPlaybackState.isTransitioning || isInPauseGracePeriod
+
+    fun notifyKeepAwakeChanged() {
+        keepAwakeListenerRef?.get()?.onKeepAwakeChanged(shouldKeepWebViewAwake())
     }
 
     fun dispatchMediaAction(type: String, positionMs: Long? = null) {

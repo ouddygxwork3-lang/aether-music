@@ -116,7 +116,7 @@ export const DownloadHubContent: React.FC = () => {
               {info?.available ? (
                 <a
                   href={downloadPath}
-                  download={info.fileName || 'Aether-v1.0.0-arm64-v8a.apk'}
+                  download={info.fileName || 'Aether-v1.0.1-arm64-v8a.apk'}
                   className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-bold text-sm shadow-xl hover:brightness-110 press-card"
                 >
                   <Download className="w-4 h-4" />
@@ -156,7 +156,7 @@ export const DownloadHubContent: React.FC = () => {
               <div className="rounded-[14px] bg-[var(--bg-surface-2)]/80 px-3.5 py-2.5">
                 <p className="text-[11px] text-[var(--text-muted)] font-semibold">Version</p>
                 <p className="text-sm font-bold mt-0.5">
-                  v{info?.version || '1.0.0'} ({info?.versionCode || 1})
+                  v{info?.version || '1.0.1'} ({info?.versionCode || 2})
                 </p>
               </div>
               <div className="rounded-[14px] bg-[var(--bg-surface-2)]/80 px-3.5 py-2.5">

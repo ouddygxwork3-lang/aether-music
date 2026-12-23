@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { isAppVisible, subscribeAppVisibility } from '../bridge/android';
 import type { SwirlPalette } from '../types/api';
 import { DEFAULT_SWIRL_PALETTE } from '../lib/wasmDsp';
 
@@ -263,6 +264,7 @@ export const ArtworkSwirlCanvas: React.FC<ArtworkSwirlCanvasProps> = ({
 
     const render = (now: number) => {
       if (disposed) return;
+      rafId = 0;
 
       const dt = Math.min(0.05, Math.max(0, (now - lastTs) / 1000));
       lastTs = now;
@@ -271,10 +273,15 @@ export const ArtworkSwirlCanvas: React.FC<ArtworkSwirlCanvasProps> = ({
       const morph = cubicEaseOut(morphElapsed);
       morphValRef.current = morph;
 
-      const hidden = typeof document !== 'undefined' && document.hidden;
+      const hidden = !isAppVisible();
+      if (hidden) {
+        smoothedEnergy *= 0.9;
+        return;
+      }
+
       const reduced = reduceMotionRef.current;
 
-      if (!hidden && !reduced) {
+      if (!reduced) {
         const targetEnergy = energyFnRef.current ? energyFnRef.current() : 0;
         smoothedEnergy += (targetEnergy - smoothedEnergy) * 0.14;
         simTime += dt * (1 + smoothedEnergy * 0.65);
@@ -282,26 +289,34 @@ export const ArtworkSwirlCanvas: React.FC<ArtworkSwirlCanvasProps> = ({
         smoothedEnergy *= 0.9;
       }
 
-      if (!hidden) {
-        gl.useProgram(prog);
-        gl.uniform1f(uTime, simTime);
-        gl.uniform2f(uResolution, canvas.width, canvas.height);
-        gl.uniform3fv(uColorsA, colorsARef.current);
-        gl.uniform3fv(uColorsB, colorsBRef.current);
-        gl.uniform1f(uMorph, morph);
-        gl.uniform1f(uEnergy, smoothedEnergy);
-        gl.uniform1f(uDarkMode, darkModeRef.current ? 1.0 : 0.0);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-      }
+      gl.useProgram(prog);
+      gl.uniform1f(uTime, simTime);
+      gl.uniform2f(uResolution, canvas.width, canvas.height);
+      gl.uniform3fv(uColorsA, colorsARef.current);
+      gl.uniform3fv(uColorsB, colorsBRef.current);
+      gl.uniform1f(uMorph, morph);
+      gl.uniform1f(uEnergy, smoothedEnergy);
+      gl.uniform1f(uDarkMode, darkModeRef.current ? 1.0 : 0.0);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
 
       rafId = requestAnimationFrame(render);
     };
 
-    rafId = requestAnimationFrame(render);
+    const unsubscribeVisibility = subscribeAppVisibility((visible) => {
+      if (visible && !disposed && rafId === 0) {
+        lastTs = performance.now();
+        rafId = requestAnimationFrame(render);
+      }
+    });
+
+    if (isAppVisible()) {
+      rafId = requestAnimationFrame(render);
+    }
 
     return () => {
       disposed = true;
-      cancelAnimationFrame(rafId);
+      unsubscribeVisibility();
+      if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
       canvas.removeEventListener('webglcontextlost', handleContextLost);
       gl.deleteVertexArray(vao);

@@ -82,7 +82,7 @@ pub async fn apk_info(State(state): State<AppState>) -> ApiResult<Json<ApkInfoRe
     Ok(Json(ApkInfoResponse {
         available: false,
         version: env!("CARGO_PKG_VERSION").to_string(),
-        version_code: 1,
+        version_code: 2,
         file_name: None,
         size_bytes: None,
         sha256: None,
@@ -106,7 +106,7 @@ pub async fn apk_download(State(state): State<AppState>) -> ApiResult<Response> 
 
     let safe_name = sanitize_download_filename(
         meta.file_name.trim_end_matches(".apk"),
-        "Aether-v1.0.0-arm64-v8a",
+        "Aether-v1.0.1-arm64-v8a",
     );
     let disp = format!("attachment; filename=\"{safe_name}.apk\"");
     let stream = open_local_range_stream(meta.path, 0, meta.size_bytes - 1).await?;
@@ -120,7 +120,7 @@ pub async fn apk_download(State(state): State<AppState>) -> ApiResult<Response> 
         .header(
             header::CONTENT_DISPOSITION,
             HeaderValue::from_str(&disp).unwrap_or_else(|_| {
-                HeaderValue::from_static("attachment; filename=\"Aether-v1.0.0-arm64-v8a.apk\"")
+                HeaderValue::from_static("attachment; filename=\"Aether-v1.0.1-arm64-v8a.apk\"")
             }),
         )
         .header(header::CONTENT_LENGTH, meta.size_bytes.to_string())
@@ -165,7 +165,7 @@ pub async fn inspect_apk(state: &AppState) -> Option<CachedApkMeta> {
     let file_name = candidate
         .file_name()
         .and_then(|n| n.to_str())
-        .unwrap_or("Aether-v1.0.0-arm64-v8a.apk")
+        .unwrap_or("Aether-v1.0.1-arm64-v8a.apk")
         .to_string();
 
     let version = extract_version_from_filename(&file_name)
@@ -181,7 +181,7 @@ pub async fn inspect_apk(state: &AppState) -> Option<CachedApkMeta> {
         modified,
         sha256,
         version,
-        version_code: 1,
+        version_code: 2,
         modified_iso,
     };
 

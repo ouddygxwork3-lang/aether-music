@@ -20,9 +20,10 @@
 }
 -keepattributes *Annotation*,JavascriptInterface
 
-# Keep Android service & activity entry points
+# Keep Android service, activity & custom WebView entry points
 -keep class app.aethermusic.player.MainActivity { *; }
 -keep class app.aethermusic.player.PlaybackService { *; }
+-keep class app.aethermusic.player.AetherWebView { *; }
 
 # Keep MediaSessionCompat & NotificationCompat.MediaStyle reflection targets
 -keep class androidx.media.** { *; }

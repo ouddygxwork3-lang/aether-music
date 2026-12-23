@@ -6,6 +6,9 @@ export interface AetherNativeBridge {
     durationMs: number,
     playbackSpeed: number
   ): void;
+  setTransitioning?(transitioning: boolean): void;
+  openBatteryOptimizationSettings?(): void;
+  isIgnoringBatteryOptimizations?(): boolean;
   getServerBaseUrl(): string;
   getRemoteServerUrl(): string;
   setRemoteServerUrl(url: string): boolean;
@@ -51,11 +54,35 @@ declare global {
   interface Window {
     AetherNative?: AetherNativeBridge;
     __aetherMediaAction?: (action: AetherMediaAction) => void;
+    __aetherAppVisibility?: (visible: boolean) => void;
   }
 }
 
 type MediaActionListener = (action: AetherMediaAction) => void;
+type VisibilityListener = (visible: boolean) => void;
 const listeners = new Set<MediaActionListener>();
+const visibilityListeners = new Set<VisibilityListener>();
+let nativeAppVisible = true;
+let lastEmittedVisible = true;
+let domVisibilityBound = false;
+
+export function isAppVisible(): boolean {
+  const domVisible = typeof document === 'undefined' || !document.hidden;
+  return nativeAppVisible && domVisible;
+}
+
+function notifyVisibilityListeners() {
+  const next = isAppVisible();
+  if (next === lastEmittedVisible) return;
+  lastEmittedVisible = next;
+  for (const fn of visibilityListeners) {
+    try {
+      fn(next);
+    } catch {
+      // isolate listener errors
+    }
+  }
+}
 
 function ensureGlobalReceiver() {
   if (typeof window !== 'undefined') {
@@ -68,6 +95,16 @@ function ensureGlobalReceiver() {
         }
       }
     };
+    window.__aetherAppVisibility = (visible: boolean) => {
+      nativeAppVisible = Boolean(visible);
+      notifyVisibilityListeners();
+    };
+  }
+  if (!domVisibilityBound && typeof document !== 'undefined') {
+    domVisibilityBound = true;
+    document.addEventListener('visibilitychange', () => {
+      notifyVisibilityListeners();
+    });
   }
 }
 ensureGlobalReceiver();
@@ -81,6 +118,14 @@ export function subscribeNativeMediaActions(listener: MediaActionListener): () =
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
+  };
+}
+
+export function subscribeAppVisibility(listener: VisibilityListener): () => void {
+  ensureGlobalReceiver();
+  visibilityListeners.add(listener);
+  return () => {
+    visibilityListeners.delete(listener);
   };
 }
 
@@ -136,8 +181,8 @@ export function getNativeAppInfo(): NativeAppInfo {
       const parsed = JSON.parse(raw);
       return {
         platform: 'android',
-        versionName: String(parsed.versionName ?? '1.0.0'),
-        versionCode: Number(parsed.versionCode ?? 1),
+        versionName: String(parsed.versionName ?? '1.0.1'),
+        versionCode: Number(parsed.versionCode ?? 2),
         localPort: Number(parsed.localPort ?? 0),
         remoteServerUrl: String(parsed.remoteServerUrl ?? ''),
       };
@@ -147,8 +192,8 @@ export function getNativeAppInfo(): NativeAppInfo {
   }
   return {
     platform: 'web',
-    versionName: '1.0.0',
-    versionCode: 1,
+    versionName: '1.0.1',
+    versionCode: 2,
     localPort: 0,
     remoteServerUrl: '',
   };
@@ -201,6 +246,37 @@ export function pushNativePlaybackState(
   } catch {
     // ignore
   }
+}
+
+export function setNativeTransitioning(transitioning: boolean) {
+  try {
+    window.AetherNative?.setTransitioning?.(Boolean(transitioning));
+  } catch {
+    // ignore
+  }
+}
+
+export function openNativeBatterySettings(): boolean {
+  try {
+    if (window.AetherNative?.openBatteryOptimizationSettings) {
+      window.AetherNative.openBatteryOptimizationSettings();
+      return true;
+    }
+  } catch {
+    // ignore
+  }
+  return false;
+}
+
+export function isNativeBatteryUnrestricted(): boolean | null {
+  try {
+    if (window.AetherNative?.isIgnoringBatteryOptimizations) {
+      return Boolean(window.AetherNative.isIgnoringBatteryOptimizations());
+    }
+  } catch {
+    // ignore
+  }
+  return null;
 }
 
 export async function shareNativeOrWeb(title: string, artist: string, url: string): Promise<boolean> {

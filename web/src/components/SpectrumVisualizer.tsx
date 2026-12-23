@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from 'react';
 import { audioEngine } from '../audio/engine';
+import { isAppVisible, subscribeAppVisibility } from '../bridge/android';
 import { useSettings } from '../store/SettingsContext';
 
 interface SpectrumVisualizerProps {
@@ -27,6 +28,7 @@ export const SpectrumVisualizer: React.FC<SpectrumVisualizerProps> = ({
     const smoothed = new Float32Array(bars);
     const peaks = new Float32Array(bars);
     let rafId = 0;
+    let disposed = false;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -41,6 +43,13 @@ export const SpectrumVisualizer: React.FC<SpectrumVisualizerProps> = ({
     ro.observe(canvas);
 
     const draw = () => {
+      if (disposed) return;
+      rafId = 0;
+
+      if (!isAppVisible()) {
+        return;
+      }
+
       const w = canvas.clientWidth || 320;
       const h = height;
       ctx.clearRect(0, 0, w, h);
@@ -88,14 +97,25 @@ export const SpectrumVisualizer: React.FC<SpectrumVisualizerProps> = ({
         }
       }
 
-      if (!settings.reduceMotion) {
+      if (!settings.reduceMotion && isAppVisible()) {
         rafId = requestAnimationFrame(draw);
       }
     };
 
-    rafId = requestAnimationFrame(draw);
+    const unsubscribeVisibility = subscribeAppVisibility((visible) => {
+      if (visible && !disposed && !settings.reduceMotion && rafId === 0) {
+        rafId = requestAnimationFrame(draw);
+      }
+    });
+
+    if (isAppVisible()) {
+      rafId = requestAnimationFrame(draw);
+    }
+
     return () => {
-      cancelAnimationFrame(rafId);
+      disposed = true;
+      unsubscribeVisibility();
+      if (rafId) cancelAnimationFrame(rafId);
       ro.disconnect();
     };
   }, [bars, height, accentColor, settings.reduceMotion]);

@@ -5,6 +5,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.webkit.JavascriptInterface
@@ -24,6 +25,8 @@ internal interface NativeBridgeHost {
         durationMs: Long,
         playbackSpeed: Float,
     )
+    fun onTransitioningChanged(transitioning: Boolean)
+    fun onOpenBatteryOptimizationSettings()
 }
 
 /**
@@ -94,6 +97,31 @@ class AetherJsBridge internal constructor(
             1.0f
         }
         host.onPlaybackStateUpdated(isPlaying, safePos, safeDur, safeSpeed)
+    }
+
+    @JavascriptInterface
+    fun setTransitioning(transitioning: Boolean) {
+        if (!isTrustedOrigin()) return
+        host.onTransitioningChanged(transitioning)
+    }
+
+    @JavascriptInterface
+    fun openBatteryOptimizationSettings() {
+        if (!isTrustedOrigin()) return
+        mainHandler.post {
+            host.onOpenBatteryOptimizationSettings()
+        }
+    }
+
+    @JavascriptInterface
+    fun isIgnoringBatteryOptimizations(): Boolean {
+        if (!isTrustedOrigin()) return false
+        return try {
+            val pm = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            pm?.isIgnoringBatteryOptimizations(appContext.packageName) == true
+        } catch (_: Exception) {
+            false
+        }
     }
 
     @JavascriptInterface

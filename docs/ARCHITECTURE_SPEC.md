@@ -861,6 +861,12 @@ export interface AetherNativeBridge {
   updateMetadata(metadataJson: string): void;
   /** Updates MediaSession PlaybackState (playing/paused, position, duration, speed). */
   updatePlaybackState(isPlaying: boolean, positionMs: number, durationMs: number, playbackSpeed: number): void;
+  /** Keeps Foreground Service, WakeLock/WifiLock, and AetherWebView awake during track handover/buffering. */
+  setTransitioning?(transitioning: boolean): void;
+  /** Opens Android battery optimization settings (or app details fallback); zero extra permissions required. */
+  openBatteryOptimizationSettings?(): void;
+  /** Returns whether the app is currently unrestricted under Doze / battery optimizations. */
+  isIgnoringBatteryOptimizations?(): boolean;
   /** Returns active API base URL ("" for same-origin local loopback, or remote URL). */
   getServerBaseUrl(): string;
   /** Returns user-configured remote server override URL, or "" if using embedded Rust server. */
@@ -905,13 +911,18 @@ declare global {
   interface Window {
     AetherNative?: AetherNativeBridge;
     __aetherMediaAction?: (action: AetherMediaAction) => void;
+    __aetherAppVisibility?: (visible: boolean) => void;
   }
 }
 ```
 
-**Native Foreground Service (`AetherMediaService.kt`):**
+**Native Foreground Service (`PlaybackService.kt`) & `AetherWebView` Hardening (v1.0.1):**
 - `android:foregroundServiceType="mediaPlayback"`.
-- Owns `MediaSessionCompat` (or Media3 `MediaSession`) + `AudioManager` focus request (`AUDIOFOCUS_GAIN` / `USAGE_MEDIA` / `CONTENT_TYPE_MUSIC`) + `ACTION_AUDIO_BECOMING_NOISY` broadcast receiver (sends `{ "type": "pause" }` on headphone disconnect).
+- Owns `MediaSessionCompat` (web `navigator.mediaSession` is suppressed when `isAndroidNative()` is true to eliminate duplicate sessions) + `ACTION_AUDIO_BECOMING_NOISY` broadcast receiver (sends `{ "type": "pause" }` on headphone disconnect).
+- **Single AudioFocus owner:** Chromium WebView owns `AudioFocus` for `<audio>` / Web Audio. `PlaybackService` MUST NOT request a competing `AudioFocusRequest`, which would steal focus from the app's own WebView and trigger immediate pause at ~0:01.
+- **Transition Continuity & 60s Pause Grace Period:** `isTransitioning` keeps the Foreground Service (`STATE_BUFFERING`), refreshed `PARTIAL_WAKE_LOCK`, `WifiLock`, and `AetherWebView` (`View.VISIBLE` spoof) active across track transitions. Genuine user Pause starts a **60-second grace timer** before demoting foreground / releasing locks / letting `AetherWebView` sleep.
+- **Background-Safe Controls:** Active notification buttons (`ACTION_PREV`, `ACTION_PLAY_PAUSE`, `ACTION_NEXT`) use `PendingIntent.getForegroundService(...)` and immediately call `promoteToForegroundForUserAction()` if not currently in foreground. `ACTION_TOGGLE_LIKE` and `ACTION_STOP` (`deleteIntent`) remain `PendingIntent.getService(...)`.
+- **Background GPU/Canvas Pause:** `MainActivity.onStart()/onStop()` invokes `window.__aetherAppVisibility(true/false)` so WebGL2 `ArtworkSwirlCanvas` and `SpectrumVisualizer` suspend `requestAnimationFrame` loops while backgrounded without pausing WebView audio.
 - Renders rich `NotificationCompat.MediaStyle` notification with album artwork bitmap (loaded async from local loopback `/api/artwork`), Previous / Play-Pause / Next / Like actions, and lockscreen scrubber (`onSeekTo(pos)` → dispatches `{ "type": "seek", "positionMs": pos }` to `window.__aetherMediaAction`).
 - Keeps WebView audio alive when app is backgrounded or screen locks (no `webView.onPause()` / `pauseTimers()` during active playback!).
 

@@ -11,8 +11,10 @@ import { api, artworkProxyUrl, trackStreamUrl } from '../api/client';
 import { audioEngine } from '../audio/engine';
 import {
   getAbsoluteOriginForBridge,
+  isAndroidNative,
   pushNativeMetadata,
   pushNativePlaybackState,
+  setNativeTransitioning,
   subscribeNativeMediaActions,
   triggerHaptic,
 } from '../bridge/android';
@@ -74,6 +76,9 @@ interface PlayerContextValue {
   clearError: () => void;
 }
 
+const MAX_RETRIES_PER_TRACK = 1;
+const MAX_CONSECUTIVE_AUTO_SKIPS = 3;
+
 const PlayerContext = createContext<PlayerContextValue | null>(null);
 const PlayerTimeContext = createContext<PlayerTimeContextValue>({ currentTime: 0, duration: 0 });
 
@@ -111,8 +116,14 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const qualityRef = useRef(settings.audioQuality);
   const sleepModeRef = useRef(sleepTimerMode);
   const playbackRateRef = useRef(playbackRate);
+  const isPlayingRef = useRef(isPlaying);
   const loggedTrackIdRef = useRef<string | null>(null);
   const lastNativePosPushRef = useRef<number>(0);
+  const prewarmedTrackKeyRef = useRef<string | null>(null);
+  const retryCountForCurrentRef = useRef<number>(0);
+  const consecutiveAutoSkipsRef = useRef<number>(0);
+  const recoveringRef = useRef<boolean>(false);
+  const recoveryTimerRef = useRef<number | null>(null);
 
   queueRef.current = queue;
   queueIndexRef.current = queueIndex;
@@ -121,6 +132,16 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   qualityRef.current = settings.audioQuality;
   sleepModeRef.current = sleepTimerMode;
   playbackRateRef.current = playbackRate;
+  isPlayingRef.current = isPlaying;
+
+  useEffect(() => {
+    return () => {
+      if (recoveryTimerRef.current !== null) {
+        window.clearTimeout(recoveryTimerRef.current);
+        recoveryTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // Extract perceptual OKLCH SwirlPalette on track change
   useEffect(() => {
@@ -138,7 +159,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     };
   }, [currentTrack?.videoId, currentTrack?.thumbnailUrl]);
 
-  // Sync MediaSession + Android Native Bridge metadata
+  // Sync MediaSession (web only) + Android Native Bridge metadata
   useEffect(() => {
     if (!currentTrack) return;
     const origin = getAbsoluteOriginForBridge();
@@ -146,7 +167,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const absArtwork =
       proxied && proxied.startsWith('/') ? `${origin}${proxied}` : proxied;
 
-    if ('mediaSession' in navigator) {
+    if (!isAndroidNative() && 'mediaSession' in navigator) {
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: currentTrack.title,
@@ -209,8 +230,18 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return -1;
   }, []);
 
+  const clearRecoveryTimer = useCallback(() => {
+    if (recoveryTimerRef.current !== null) {
+      window.clearTimeout(recoveryTimerRef.current);
+      recoveryTimerRef.current = null;
+    }
+    recoveringRef.current = false;
+  }, []);
+
+  const handlePlaybackRecoveryRef = useRef<(reason: string) => void>(() => undefined);
+
   const loadTrackByIndex = useCallback(
-    async (index: number, list: Track[], fetchRadioIfSolo = false) => {
+    async (index: number, list: Track[], fetchRadioIfSolo = false, cacheBust?: number) => {
       const target = list[index];
       if (!target) return;
 
@@ -219,19 +250,22 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setCurrentTime(0);
       setDuration(target.durationMs ? target.durationMs / 1000 : 0);
       loggedTrackIdRef.current = null;
+      prewarmedTrackKeyRef.current = null;
+      setNativeTransitioning(true);
 
-      const streamUrl = trackStreamUrl(target, qualityRef.current);
+      const streamUrl = trackStreamUrl(target, qualityRef.current, cacheBust);
       try {
         await audioEngine.loadAndPlay(streamUrl, true);
       } catch (err) {
         const msg = err instanceof Error ? err.message : 'Unable to start audio playback';
         setError(msg);
+        handlePlaybackRecoveryRef.current(msg);
       }
 
       // Resolve stream quality metadata + optional Up Next radio asynchronously for YouTube tracks
       if (target.source === 'youtube' && !target.videoId.startsWith('local:')) {
         void api
-          .resolveTrack(target.videoId, fetchRadioIfSolo)
+          .resolveTrack(target.videoId, fetchRadioIfSolo, qualityRef.current)
           .then((res) => {
             if (queueRef.current[queueIndexRef.current]?.videoId !== target.videoId) return;
             setStreamInfo(res.stream);
@@ -252,9 +286,60 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     []
   );
 
+  handlePlaybackRecoveryRef.current = (reason: string) => {
+    if (recoveringRef.current) return;
+    if (!queueRef.current[queueIndexRef.current]) return;
+    if (!isPlayingRef.current && !audioEngine.isTransitioning()) return;
+
+    const targetIndex = queueIndexRef.current;
+    const targetTrack = queueRef.current[targetIndex];
+    if (!targetTrack) return;
+
+    if (retryCountForCurrentRef.current < MAX_RETRIES_PER_TRACK) {
+      retryCountForCurrentRef.current += 1;
+      recoveringRef.current = true;
+      setNativeTransitioning(true);
+      recoveryTimerRef.current = window.setTimeout(() => {
+        recoveryTimerRef.current = null;
+        recoveringRef.current = false;
+        if (queueIndexRef.current !== targetIndex) return;
+        if (queueRef.current[queueIndexRef.current]?.videoId !== targetTrack.videoId) return;
+        void loadTrackByIndex(targetIndex, queueRef.current, false, Date.now());
+      }, 600);
+      return;
+    }
+
+    if (consecutiveAutoSkipsRef.current < MAX_CONSECUTIVE_AUTO_SKIPS) {
+      const nextIdx = computeNextIndex(targetIndex, queueRef.current);
+      if (nextIdx >= 0 && nextIdx !== targetIndex) {
+        consecutiveAutoSkipsRef.current += 1;
+        retryCountForCurrentRef.current = 0;
+        recoveringRef.current = true;
+        setNativeTransitioning(true);
+        recoveryTimerRef.current = window.setTimeout(() => {
+          recoveryTimerRef.current = null;
+          recoveringRef.current = false;
+          setQueueIndex(nextIdx);
+          queueIndexRef.current = nextIdx;
+          void loadTrackByIndex(nextIdx, queueRef.current, false);
+        }, 250);
+        return;
+      }
+    }
+
+    setNativeTransitioning(false);
+    audioEngine.pause();
+    setIsPlaying(false);
+    setError(reason);
+  };
+
   const playTrack = useCallback(
     async (track: Track, queueList?: Track[], startIndex?: number) => {
       triggerHaptic('select');
+      clearRecoveryTimer();
+      retryCountForCurrentRef.current = 0;
+      consecutiveAutoSkipsRef.current = 0;
+
       let nextQueue: Track[];
       let nextIdx: number;
       let fetchRadio = false;
@@ -280,34 +365,48 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       queueIndexRef.current = nextIdx;
       await loadTrackByIndex(nextIdx, nextQueue, fetchRadio);
     },
-    [loadTrackByIndex]
+    [clearRecoveryTimer, loadTrackByIndex]
   );
 
   const playQueueAt = useCallback(
     async (index: number) => {
       if (index < 0 || index >= queueRef.current.length) return;
+      clearRecoveryTimer();
+      retryCountForCurrentRef.current = 0;
+      consecutiveAutoSkipsRef.current = 0;
       setQueueIndex(index);
       queueIndexRef.current = index;
       await loadTrackByIndex(index, queueRef.current, false);
     },
-    [loadTrackByIndex]
+    [clearRecoveryTimer, loadTrackByIndex]
   );
 
   const nextTrack = useCallback(async () => {
     triggerHaptic('tick');
+    clearRecoveryTimer();
+    retryCountForCurrentRef.current = 0;
+    consecutiveAutoSkipsRef.current = 0;
+
     const nextIdx = computeNextIndex(queueIndexRef.current, queueRef.current);
     if (nextIdx >= 0) {
+      setNativeTransitioning(true);
       setQueueIndex(nextIdx);
       queueIndexRef.current = nextIdx;
       await loadTrackByIndex(nextIdx, queueRef.current, false);
     } else {
+      setNativeTransitioning(false);
       audioEngine.pause();
       setIsPlaying(false);
+      pushNativePlaybackState(false, 0, audioEngine.getDuration() * 1000, playbackRateRef.current);
     }
-  }, [computeNextIndex, loadTrackByIndex]);
+  }, [clearRecoveryTimer, computeNextIndex, loadTrackByIndex]);
 
   const prevTrack = useCallback(async () => {
     triggerHaptic('tick');
+    clearRecoveryTimer();
+    retryCountForCurrentRef.current = 0;
+    consecutiveAutoSkipsRef.current = 0;
+
     if (audioEngine.getCurrentTime() > 3.5) {
       audioEngine.seek(0);
       setCurrentTime(0);
@@ -319,25 +418,27 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (prevIdx < 0) {
       prevIdx = repeatRef.current === 'all' ? list.length - 1 : 0;
     }
+    setNativeTransitioning(true);
     setQueueIndex(prevIdx);
     queueIndexRef.current = prevIdx;
     await loadTrackByIndex(prevIdx, list, false);
-  }, [loadTrackByIndex]);
+  }, [clearRecoveryTimer, loadTrackByIndex]);
 
   const togglePlayPause = useCallback(async () => {
     triggerHaptic('tick');
     if (!queueRef.current[queueIndexRef.current]) return;
     if (audioEngine.isPlaying()) {
+      clearRecoveryTimer();
       audioEngine.pause();
     } else {
       try {
         await audioEngine.play();
       } catch {
         // retry reload if element was unloaded
-        await loadTrackByIndex(queueIndexRef.current, queueRef.current, false);
+        await loadTrackByIndex(queueIndexRef.current, queueRef.current, false, Date.now());
       }
     }
-  }, [loadTrackByIndex]);
+  }, [clearRecoveryTimer, loadTrackByIndex]);
 
   const seek = useCallback((seconds: number) => {
     audioEngine.seek(seconds);
@@ -357,6 +458,27 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setCurrentTime(cur);
         if (dur > 0) setDuration(dur);
 
+        // Once the track actually advances smoothly, reset retry/auto-skip counters
+        if (cur >= 1.5 && audioEngine.isPlaying()) {
+          retryCountForCurrentRef.current = 0;
+          consecutiveAutoSkipsRef.current = 0;
+        }
+
+        // Pre-resolve next YouTube track ~15s before end to warm the Rust stream cache
+        if (dur > 25 && dur - cur <= 15 && dur - cur > 2) {
+          const nextIdx = computeNextIndex(queueIndexRef.current, queueRef.current);
+          if (nextIdx >= 0 && nextIdx !== queueIndexRef.current) {
+            const nextT = queueRef.current[nextIdx];
+            if (nextT && nextT.source === 'youtube' && !nextT.videoId.startsWith('local:')) {
+              const key = `${queueIndexRef.current}:${nextT.videoId}:${qualityRef.current}`;
+              if (prewarmedTrackKeyRef.current !== key) {
+                prewarmedTrackKeyRef.current = key;
+                void api.resolveTrack(nextT.videoId, false, qualityRef.current).catch(() => undefined);
+              }
+            }
+          }
+        }
+
         // Log play history once track passes 12 seconds
         const active = queueRef.current[queueIndexRef.current];
         if (active && cur >= 12 && loggedTrackIdRef.current !== active.videoId) {
@@ -370,7 +492,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (now - lastNativePosPushRef.current > 1000) {
           lastNativePosPushRef.current = now;
           pushNativePlaybackState(audioEngine.isPlaying(), cur * 1000, dur * 1000, playbackRateRef.current);
-          if ('mediaSession' in navigator && dur > 0 && 'setPositionState' in navigator.mediaSession) {
+          if (!isAndroidNative() && 'mediaSession' in navigator && dur > 0 && 'setPositionState' in navigator.mediaSession) {
             try {
               navigator.mediaSession.setPositionState({
                 duration: dur,
@@ -389,15 +511,30 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       onBufferingChange: (buf) => {
         setIsBuffering(buf);
       },
+      onTransitioningChange: (transitioning) => {
+        setNativeTransitioning(transitioning);
+      },
+      onStall: (msg) => {
+        handlePlaybackRecoveryRef.current(msg);
+      },
       onError: (msg) => {
         setError(msg);
+        handlePlaybackRecoveryRef.current(msg);
       },
       onEnded: () => {
         if (sleepModeRef.current === 'endOfTrack') {
+          clearRecoveryTimer();
+          setNativeTransitioning(false);
           setSleepTimerMode('off');
           setSleepRemainingSec(null);
           setIsPlaying(false);
           return;
+        }
+        const nextIdx = computeNextIndex(queueIndexRef.current, queueRef.current);
+        if (nextIdx >= 0) {
+          setNativeTransitioning(true);
+        } else {
+          setNativeTransitioning(false);
         }
         void nextTrack();
       },
@@ -409,18 +546,22 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (nextIdx < 0 || nextIdx === queueIndexRef.current) return null;
         const nextT = queueRef.current[nextIdx];
         if (!nextT) return null;
-        // Advance UI state seamlessly to incoming Automix track
-        setQueueIndex(nextIdx);
-        queueIndexRef.current = nextIdx;
-        loggedTrackIdRef.current = null;
-        return trackStreamUrl(nextT, qualityRef.current);
+        return {
+          url: trackStreamUrl(nextT, qualityRef.current),
+          commit: () => {
+            setQueueIndex(nextIdx);
+            queueIndexRef.current = nextIdx;
+            loggedTrackIdRef.current = null;
+            prewarmedTrackKeyRef.current = null;
+          },
+        };
       },
     });
-  }, [computeNextIndex, nextTrack, recordHistory]);
+  }, [clearRecoveryTimer, computeNextIndex, nextTrack, recordHistory]);
 
-  // Wire Browser MediaSession action handlers + Android Native JS Bridge actions (§7.3)
+  // Wire Browser MediaSession action handlers (web only) + Android Native JS Bridge actions (§7.3)
   useEffect(() => {
-    if ('mediaSession' in navigator) {
+    if (!isAndroidNative() && 'mediaSession' in navigator) {
       const bind = (action: MediaSessionAction, fn: MediaSessionActionHandler) => {
         try {
           navigator.mediaSession.setActionHandler(action, fn);
@@ -429,7 +570,10 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         }
       };
       bind('play', () => void togglePlayPause());
-      bind('pause', () => audioEngine.pause());
+      bind('pause', () => {
+        clearRecoveryTimer();
+        audioEngine.pause();
+      });
       bind('nexttrack', () => void nextTrack());
       bind('previoustrack', () => void prevTrack());
       bind('seekto', (details) => {
@@ -446,10 +590,13 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     const unsubscribe = subscribeNativeMediaActions((action) => {
       switch (action.type) {
         case 'play':
-          void audioEngine.play();
+          void audioEngine.play().catch(() => {
+            void loadTrackByIndex(queueIndexRef.current, queueRef.current, false, Date.now());
+          });
           break;
         case 'pause':
         case 'stop':
+          clearRecoveryTimer();
           audioEngine.pause();
           break;
         case 'toggle':
@@ -473,7 +620,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     });
 
     return unsubscribe;
-  }, [nextTrack, prevTrack, seek, toggleLike, togglePlayPause]);
+  }, [clearRecoveryTimer, loadTrackByIndex, nextTrack, prevTrack, seek, toggleLike, togglePlayPause]);
 
   // Sleep timer countdown
   useEffect(() => {

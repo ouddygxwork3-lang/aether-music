@@ -54,6 +54,7 @@ class PlaybackService : Service() {
     private var wifiLock: WifiManager.WifiLock? = null
     private var noisyReceiverRegistered = false
     private var isInForeground = false
+    private var pauseGraceRunnable: Runnable? = null
 
     @Volatile
     private var currentArtworkUrl: String? = null
@@ -82,13 +83,65 @@ class PlaybackService : Service() {
         }
 
         when (intent?.action) {
-            ACTION_PREV -> PlaybackBridge.dispatchMediaAction("previous")
-            ACTION_PLAY_PAUSE -> PlaybackBridge.dispatchMediaAction("toggle")
-            ACTION_PLAY -> PlaybackBridge.dispatchMediaAction("play")
+            ACTION_PREV -> {
+                cancelPauseGrace()
+                PlaybackBridge.latestPlaybackState =
+                    PlaybackBridge.latestPlaybackState.copy(isTransitioning = true)
+                registerBecomingNoisy()
+                acquireLocks()
+                mediaSession.isActive = true
+                PlaybackBridge.notifyKeepAwakeChanged()
+                if (!isInForeground) {
+                    promoteToForegroundForUserAction()
+                }
+                PlaybackBridge.dispatchMediaAction("previous")
+            }
+            ACTION_NEXT -> {
+                cancelPauseGrace()
+                PlaybackBridge.latestPlaybackState =
+                    PlaybackBridge.latestPlaybackState.copy(isTransitioning = true)
+                registerBecomingNoisy()
+                acquireLocks()
+                mediaSession.isActive = true
+                PlaybackBridge.notifyKeepAwakeChanged()
+                if (!isInForeground) {
+                    promoteToForegroundForUserAction()
+                }
+                PlaybackBridge.dispatchMediaAction("next")
+            }
+            ACTION_PLAY -> {
+                cancelPauseGrace()
+                if (!PlaybackBridge.latestPlaybackState.isPlaying) {
+                    PlaybackBridge.isInPauseGracePeriod = false
+                    registerBecomingNoisy()
+                    acquireLocks()
+                    PlaybackBridge.notifyKeepAwakeChanged()
+                    if (!isInForeground) {
+                        promoteToForegroundForUserAction()
+                    }
+                }
+                PlaybackBridge.dispatchMediaAction("play")
+            }
+            ACTION_PLAY_PAUSE -> {
+                cancelPauseGrace()
+                if (!PlaybackBridge.latestPlaybackState.isPlaying) {
+                    PlaybackBridge.isInPauseGracePeriod = false
+                    registerBecomingNoisy()
+                    acquireLocks()
+                    PlaybackBridge.notifyKeepAwakeChanged()
+                    if (!isInForeground) {
+                        promoteToForegroundForUserAction()
+                    }
+                }
+                PlaybackBridge.dispatchMediaAction("toggle")
+            }
             ACTION_PAUSE -> PlaybackBridge.dispatchMediaAction("pause")
-            ACTION_NEXT -> PlaybackBridge.dispatchMediaAction("next")
             ACTION_TOGGLE_LIKE -> PlaybackBridge.dispatchMediaAction("toggleLike")
             ACTION_STOP -> {
+                cancelPauseGrace()
+                PlaybackBridge.latestPlaybackState =
+                    PlaybackBridge.latestPlaybackState.copy(isPlaying = false, isTransitioning = false)
+                PlaybackBridge.notifyKeepAwakeChanged()
                 PlaybackBridge.dispatchMediaAction("stop")
                 unregisterBecomingNoisy()
                 releaseLocks()
@@ -108,7 +161,10 @@ class PlaybackService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onDestroy() {
+        cancelPauseGrace()
         isServiceRunning = false
+        isForegroundActive = false
+        PlaybackBridge.notifyKeepAwakeChanged()
         unregisterBecomingNoisy()
         releaseLocks()
         artworkExecutor.shutdownNow()
@@ -147,10 +203,8 @@ class PlaybackService : Service() {
 
     private fun acquireLocks() {
         try {
-            if (wakeLock?.isHeld == false) {
-                // 4-hour safety timeout, refreshed on every playback sync
-                wakeLock?.acquire(4L * 60L * 60L * 1000L)
-            }
+            // 4-hour safety timeout, refreshed on every playback sync (non-reference-counted)
+            wakeLock?.acquire(4L * 60L * 60L * 1000L)
         } catch (_: Exception) {
         }
         try {
@@ -173,6 +227,61 @@ class PlaybackService : Service() {
                 wifiLock?.release()
             }
         } catch (_: Exception) {
+        }
+    }
+
+    private fun cancelPauseGrace() {
+        pauseGraceRunnable?.let { mainHandler.removeCallbacks(it) }
+        pauseGraceRunnable = null
+        PlaybackBridge.isInPauseGracePeriod = false
+    }
+
+    private fun schedulePauseGrace() {
+        if (pauseGraceRunnable != null) return
+        PlaybackBridge.isInPauseGracePeriod = true
+        PlaybackBridge.notifyKeepAwakeChanged()
+        val runnable = Runnable {
+            pauseGraceRunnable = null
+            PlaybackBridge.isInPauseGracePeriod = false
+            val state = PlaybackBridge.latestPlaybackState
+            if (state.isPlaying || state.isTransitioning) return@Runnable
+            unregisterBecomingNoisy()
+            releaseLocks()
+            if (isInForeground) {
+                stopForegroundCompat(removeNotification = false)
+            }
+            publishSessionAndNotification(PlaybackBridge.latestMetadata, state)
+            PlaybackBridge.notifyKeepAwakeChanged()
+        }
+        pauseGraceRunnable = runnable
+        mainHandler.postDelayed(runnable, PAUSE_GRACE_MS)
+    }
+
+    private fun promoteToForegroundForUserAction() {
+        val meta = PlaybackBridge.latestMetadata
+        val title = meta?.title?.takeIf { it.isNotBlank() } ?: getString(R.string.app_name)
+        val artist = meta?.artist.orEmpty()
+        val album = meta?.album.orEmpty()
+        val isLiked = meta?.isLiked ?: false
+        val notification = buildNotification(title, artist, album, isActive = true, isLiked = isLiked)
+        try {
+            ServiceCompat.startForeground(
+                this,
+                NOTIFICATION_ID,
+                notification,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK
+                } else {
+                    0
+                },
+            )
+            isInForeground = true
+            isForegroundActive = true
+        } catch (_: Exception) {
+            try {
+                notificationManager.notify(NOTIFICATION_ID, notification)
+            } catch (_: Exception) {
+            }
         }
     }
 
@@ -207,6 +316,10 @@ class PlaybackService : Service() {
                 }
 
                 override fun onStop() {
+                    cancelPauseGrace()
+                    PlaybackBridge.latestPlaybackState =
+                        PlaybackBridge.latestPlaybackState.copy(isPlaying = false, isTransitioning = false)
+                    PlaybackBridge.notifyKeepAwakeChanged()
                     PlaybackBridge.dispatchMediaAction("stop")
                     unregisterBecomingNoisy()
                     releaseLocks()
@@ -231,19 +344,24 @@ class PlaybackService : Service() {
     private fun syncFromBridge() {
         val meta = PlaybackBridge.latestMetadata
         val state = PlaybackBridge.latestPlaybackState
-        val isPlaying = state.isPlaying
+        val keepActive = state.isPlaying || state.isTransitioning
 
-        if (isPlaying) {
+        if (keepActive) {
             // Do NOT request a competing AudioFocusRequest here: Chromium WebView
             // already acquires and manages AudioFocus for HTML5 <audio>/WebAudio;
             // requesting a second focus handle here steals focus from our own WebView
             // and immediately triggers AUDIOFOCUS_LOSS -> auto-pause at ~0:01.
+            cancelPauseGrace()
             registerBecomingNoisy()
             acquireLocks()
             mediaSession.isActive = true
+            PlaybackBridge.notifyKeepAwakeChanged()
+        } else if (isInForeground) {
+            // Keep FGS + locks + WebView alive during the 60s pause grace window
+            // so brief pauses and notification resumes do not tear down audio.
+            schedulePauseGrace()
         } else {
-            unregisterBecomingNoisy()
-            releaseLocks()
+            PlaybackBridge.notifyKeepAwakeChanged()
         }
 
         // Trigger async artwork download if URL changed
@@ -277,6 +395,7 @@ class PlaybackService : Service() {
         val isLiked = meta?.isLiked ?: false
         val canSkipPrev = meta?.canSkipPrev ?: true
         val canSkipNext = meta?.canSkipNext ?: true
+        val effectiveActive = state.isPlaying || state.isTransitioning
 
         val metadataBuilder = MediaMetadataCompat.Builder()
             .putString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID, meta?.videoId.orEmpty())
@@ -302,13 +421,19 @@ class PlaybackService : Service() {
         val likeIcon = if (isLiked) R.drawable.ic_media_heart_filled else R.drawable.ic_media_heart_outline
         val likeLabel = getString(if (isLiked) R.string.action_unlike else R.string.action_like)
 
+        val compatState = when {
+            state.isPlaying -> PlaybackStateCompat.STATE_PLAYING
+            state.isTransitioning -> PlaybackStateCompat.STATE_BUFFERING
+            else -> PlaybackStateCompat.STATE_PAUSED
+        }
+
         val playbackState = PlaybackStateCompat.Builder()
             .setActions(actions)
             .addCustomAction(
                 PlaybackStateCompat.CustomAction.Builder(ACTION_TOGGLE_LIKE, likeLabel, likeIcon).build()
             )
             .setState(
-                if (state.isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED,
+                compatState,
                 state.positionMs,
                 if (state.isPlaying) state.playbackSpeed else 0f,
                 SystemClock.elapsedRealtime(),
@@ -316,9 +441,9 @@ class PlaybackService : Service() {
             .build()
         mediaSession.setPlaybackState(playbackState)
 
-        val notification = buildNotification(title, artist, album, state.isPlaying, isLiked)
+        val notification = buildNotification(title, artist, album, effectiveActive, isLiked)
 
-        if (state.isPlaying) {
+        if (effectiveActive) {
             try {
                 ServiceCompat.startForeground(
                     this,
@@ -331,11 +456,18 @@ class PlaybackService : Service() {
                     },
                 )
                 isInForeground = true
+                isForegroundActive = true
             } catch (_: Exception) {
                 try {
                     notificationManager.notify(NOTIFICATION_ID, notification)
                 } catch (_: Exception) {
                 }
+            }
+        } else if (PlaybackBridge.isInPauseGracePeriod && isInForeground) {
+            // Remain in foreground during the grace period; just update notification text/controls.
+            try {
+                notificationManager.notify(NOTIFICATION_ID, notification)
+            } catch (_: Exception) {
             }
         } else {
             if (isInForeground) {
@@ -352,7 +484,7 @@ class PlaybackService : Service() {
         title: String,
         artist: String,
         album: String,
-        isPlaying: Boolean,
+        isActive: Boolean,
         isLiked: Boolean,
     ): Notification {
         val openAppIntent = Intent(this, MainActivity::class.java).apply {
@@ -365,14 +497,14 @@ class PlaybackService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
 
-        val prevPi = serviceActionPendingIntent(ACTION_PREV, REQ_PREV)
-        val playPausePi = serviceActionPendingIntent(ACTION_PLAY_PAUSE, REQ_PLAY_PAUSE)
-        val nextPi = serviceActionPendingIntent(ACTION_NEXT, REQ_NEXT)
-        val likePi = serviceActionPendingIntent(ACTION_TOGGLE_LIKE, REQ_LIKE)
-        val stopPi = serviceActionPendingIntent(ACTION_STOP, REQ_STOP)
+        val prevPi = serviceActionPendingIntent(ACTION_PREV, REQ_PREV, useForegroundService = true)
+        val playPausePi = serviceActionPendingIntent(ACTION_PLAY_PAUSE, REQ_PLAY_PAUSE, useForegroundService = true)
+        val nextPi = serviceActionPendingIntent(ACTION_NEXT, REQ_NEXT, useForegroundService = true)
+        val likePi = serviceActionPendingIntent(ACTION_TOGGLE_LIKE, REQ_LIKE, useForegroundService = false)
+        val stopPi = serviceActionPendingIntent(ACTION_STOP, REQ_STOP, useForegroundService = false)
 
-        val playPauseIcon = if (isPlaying) R.drawable.ic_media_pause else R.drawable.ic_media_play
-        val playPauseLabel = getString(if (isPlaying) R.string.action_pause else R.string.action_play)
+        val playPauseIcon = if (isActive) R.drawable.ic_media_pause else R.drawable.ic_media_play
+        val playPauseLabel = getString(if (isActive) R.string.action_pause else R.string.action_play)
         val likeIcon = if (isLiked) R.drawable.ic_media_heart_filled else R.drawable.ic_media_heart_outline
         val likeLabel = getString(if (isLiked) R.string.action_unlike else R.string.action_like)
 
@@ -383,7 +515,7 @@ class PlaybackService : Service() {
             .setSubText(album.takeIf { it.isNotBlank() })
             .setContentIntent(contentPi)
             .setDeleteIntent(stopPi)
-            .setOngoing(isPlaying)
+            .setOngoing(isActive)
             .setShowWhen(false)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
@@ -404,14 +536,18 @@ class PlaybackService : Service() {
         return builder.build()
     }
 
-    private fun serviceActionPendingIntent(action: String, requestCode: Int): PendingIntent {
+    private fun serviceActionPendingIntent(
+        action: String,
+        requestCode: Int,
+        useForegroundService: Boolean = false,
+    ): PendingIntent {
         val intent = Intent(this, PlaybackService::class.java).setAction(action)
-        return PendingIntent.getService(
-            this,
-            requestCode,
-            intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-        )
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return if (useForegroundService) {
+            PendingIntent.getForegroundService(this, requestCode, intent, flags)
+        } else {
+            PendingIntent.getService(this, requestCode, intent, flags)
+        }
     }
 
     private fun fetchArtworkAsync(rawUrl: String) {
@@ -517,6 +653,7 @@ class PlaybackService : Service() {
 
     private fun stopForegroundCompat(removeNotification: Boolean) {
         isInForeground = false
+        isForegroundActive = false
         val flag = if (removeNotification) {
             ServiceCompat.STOP_FOREGROUND_REMOVE
         } else {
@@ -541,6 +678,7 @@ class PlaybackService : Service() {
     companion object {
         private const val CHANNEL_ID = "aether_playback"
         private const val NOTIFICATION_ID = 1001
+        private const val PAUSE_GRACE_MS = 60_000L
         private const val MAX_ARTWORK_CACHE_ITEMS = 8
         private const val MAX_ARTWORK_BYTES = 5 * 1024 * 1024
         private const val MAX_ARTWORK_DIM = 512
@@ -565,7 +703,15 @@ class PlaybackService : Service() {
         var isServiceRunning: Boolean = false
             private set
 
+        @Volatile
+        var isForegroundActive: Boolean = false
+            private set
+
         fun isCurrentlyPlaying(): Boolean = PlaybackBridge.latestPlaybackState.isPlaying
+
+        fun isActiveOrTransitioning(): Boolean =
+            PlaybackBridge.latestPlaybackState.isPlaying ||
+                PlaybackBridge.latestPlaybackState.isTransitioning
 
         fun syncPlayback(context: Context, shouldPromoteForeground: Boolean) {
             if (!shouldPromoteForeground && !isServiceRunning) {
@@ -573,13 +719,17 @@ class PlaybackService : Service() {
             }
             val intent = Intent(context, PlaybackService::class.java).setAction(ACTION_SYNC_STATE)
             try {
-                if (shouldPromoteForeground && !isServiceRunning) {
+                if (shouldPromoteForeground && (!isServiceRunning || !isForegroundActive)) {
                     ContextCompat.startForegroundService(context, intent)
                 } else {
                     context.startService(intent)
                 }
             } catch (_: Exception) {
-                // Guard against BackgroundServiceStartNotAllowedException on API 31+
+                try {
+                    context.startService(intent)
+                } catch (_: Exception) {
+                    // Guard against BackgroundServiceStartNotAllowedException on API 31+
+                }
             }
         }
 
