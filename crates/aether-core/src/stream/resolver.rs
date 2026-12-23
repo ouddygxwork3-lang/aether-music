@@ -1,10 +1,9 @@
 use std::collections::HashMap;
-use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use serde::Deserialize;
 use serde_json::Value;
-use tokio::sync::{Mutex, Notify, RwLock};
+use tokio::sync::RwLock;
 use url::Url;
 
 use crate::db::format_duration_ms;
@@ -13,6 +12,7 @@ use crate::innertube::parser::parse_track_from_player;
 use crate::innertube::{ClientProfile, InnerTubeClient};
 use crate::models::{ArtistRef, Track};
 use crate::security::validate_youtube_video_id;
+use crate::stream::keyed_lock::KeyedLocks;
 
 const POSITIVE_CACHE_TTL: Duration = Duration::from_secs(20 * 60);
 const NEGATIVE_CACHE_TTL: Duration = Duration::from_secs(5 * 60);
@@ -110,7 +110,7 @@ pub struct StreamResolver {
     media_http: reqwest::Client,
     positive_cache: RwLock<HashMap<(String, StreamQuality), CacheEntry>>,
     negative_cache: RwLock<HashMap<String, NegativeEntry>>,
-    inflight: Mutex<HashMap<(String, StreamQuality), Arc<Notify>>>,
+    inflight: KeyedLocks<(String, StreamQuality)>,
     piped_instances: Vec<String>,
     invidious_instances: Vec<String>,
     instance_cooldowns: RwLock<HashMap<String, Instant>>,
@@ -133,7 +133,7 @@ impl StreamResolver {
             media_http,
             positive_cache: RwLock::new(HashMap::new()),
             negative_cache: RwLock::new(HashMap::new()),
-            inflight: Mutex::new(HashMap::new()),
+            inflight: KeyedLocks::new(),
             piped_instances,
             invidious_instances,
             instance_cooldowns: RwLock::new(HashMap::new()),
@@ -154,96 +154,71 @@ impl StreamResolver {
         validate_youtube_video_id(video_id)?;
         let key = (video_id.to_string(), quality);
 
-        loop {
-            // 1. Check positive cache
-            {
-                let guard = self.positive_cache.read().await;
-                if let Some(entry) = guard.get(&key) {
-                    if entry.cached_at.elapsed() < POSITIVE_CACHE_TTL {
-                        return Ok(entry.stream.clone());
-                    }
+        // Single-flight: concurrent requests for the same track queue here, then hit the cache.
+        let _flight = self.inflight.lock(key.clone()).await;
+
+        // 1. Check positive cache
+        {
+            let guard = self.positive_cache.read().await;
+            if let Some(entry) = guard.get(&key) {
+                if entry.cached_at.elapsed() < POSITIVE_CACHE_TTL {
+                    return Ok(entry.stream.clone());
                 }
             }
+        }
 
-            // 2. Check negative cache
-            {
-                let guard = self.negative_cache.read().await;
-                if let Some(entry) = guard.get(video_id) {
-                    if entry.cached_at.elapsed() < NEGATIVE_CACHE_TTL {
-                        return Err(AppError::StreamUnavailable(entry.reason.clone()));
-                    }
+        // 2. Check negative cache
+        {
+            let guard = self.negative_cache.read().await;
+            if let Some(entry) = guard.get(video_id) {
+                if entry.cached_at.elapsed() < NEGATIVE_CACHE_TTL {
+                    return Err(AppError::StreamUnavailable(entry.reason.clone()));
                 }
             }
+        }
 
-            // 3. Single-flight coalescing
-            let maybe_wait = {
-                let mut inflight = self.inflight.lock().await;
-                if let Some(notify) = inflight.get(&key) {
-                    Some(notify.clone())
-                } else {
-                    inflight.insert(key.clone(), Arc::new(Notify::new()));
-                    None
-                }
-            };
+        let result = self.resolve_waterfall(video_id, quality).await;
 
-            if let Some(notify) = maybe_wait {
-                notify.notified().await;
-                continue;
-            }
-
-            // We own resolution for `key`
-            let result = self.resolve_waterfall(video_id, quality).await;
-
-            match &result {
-                Ok(resolved) => {
-                    let mut guard = self.positive_cache.write().await;
-                    guard.retain(|_, v| v.cached_at.elapsed() < POSITIVE_CACHE_TTL);
-                    if guard.len() >= MAX_CACHE_ENTRIES {
-                        if let Some(oldest_key) = guard
-                            .iter()
-                            .min_by_key(|(_, v)| v.cached_at)
-                            .map(|(k, _)| k.clone())
-                        {
-                            guard.remove(&oldest_key);
-                        }
+        match &result {
+            Ok(resolved) => {
+                let mut guard = self.positive_cache.write().await;
+                guard.retain(|_, v| v.cached_at.elapsed() < POSITIVE_CACHE_TTL);
+                if guard.len() >= MAX_CACHE_ENTRIES {
+                    if let Some(oldest_key) = guard
+                        .iter()
+                        .min_by_key(|(_, v)| v.cached_at)
+                        .map(|(k, _)| k.clone())
+                    {
+                        guard.remove(&oldest_key);
                     }
-                    guard.insert(
-                        key.clone(),
-                        CacheEntry {
-                            stream: resolved.clone(),
+                }
+                guard.insert(
+                    key.clone(),
+                    CacheEntry {
+                        stream: resolved.clone(),
+                        cached_at: Instant::now(),
+                    },
+                );
+                let mut neg = self.negative_cache.write().await;
+                neg.remove(video_id);
+            }
+            Err(AppError::StreamUnavailable(reason)) => {
+                // Only negatively cache if permanent unplayability across all tiers
+                if reason.contains("UNPLAYABLE") || reason.contains("ERROR") {
+                    let mut neg = self.negative_cache.write().await;
+                    neg.insert(
+                        video_id.to_string(),
+                        NegativeEntry {
+                            reason: reason.clone(),
                             cached_at: Instant::now(),
                         },
                     );
-                    let mut neg = self.negative_cache.write().await;
-                    neg.remove(video_id);
                 }
-                Err(AppError::StreamUnavailable(reason)) => {
-                    // Only negatively cache if permanent unplayability across all tiers
-                    if reason.contains("UNPLAYABLE") || reason.contains("ERROR") {
-                        let mut neg = self.negative_cache.write().await;
-                        neg.insert(
-                            video_id.to_string(),
-                            NegativeEntry {
-                                reason: reason.clone(),
-                                cached_at: Instant::now(),
-                            },
-                        );
-                    }
-                }
-                Err(_) => {}
             }
-
-            // Wake any coalesced waiters
-            let waiter = {
-                let mut inflight = self.inflight.lock().await;
-                inflight.remove(&key)
-            };
-            if let Some(n) = waiter {
-                n.notify_waiters();
-            }
-
-            return result;
+            Err(_) => {}
         }
+
+        result
     }
 
     async fn resolve_waterfall(
@@ -969,5 +944,16 @@ mod tests {
             Some(4_567_890)
         );
         assert_eq!(parse_total_from_content_range("bytes 0-100/*"), None);
+    }
+
+    #[tokio::test]
+    async fn cancelled_resolve_releases_the_track() {
+        let r = StreamResolver::new(InnerTubeClient::new().unwrap()).unwrap();
+        let key = ("dQw4w9WgXcQ".to_string(), StreamQuality::Auto);
+        let first = tokio::time::timeout(Duration::from_millis(1), r.resolve(&key.0, key.1)).await;
+        assert!(first.is_err(), "resolve must still be running when cancelled");
+        assert!(tokio::time::timeout(Duration::from_millis(200), r.inflight.lock(key))
+            .await
+            .is_ok());
     }
 }

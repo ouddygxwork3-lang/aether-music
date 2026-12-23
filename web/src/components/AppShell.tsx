@@ -16,6 +16,7 @@ import {
 import { useSettings } from '../store/SettingsContext';
 import { usePlayer } from '../store/PlayerContext';
 import { useLibrary } from '../store/LibraryContext';
+import { APP_VERSION } from '../lib/version';
 import { PlayerBar } from './PlayerBar';
 import { NowPlayingOverlay } from './NowPlayingOverlay';
 import { QueuePanel } from './QueuePanel';
@@ -190,7 +191,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
               />
               {serverOnline ? t('settings.serverOnline') : t('settings.serverOffline')}
             </span>
-            <span className="font-mono">v1.0.1</span>
+            <span className="font-mono">v{APP_VERSION}</span>
           </div>
         </div>
       </aside>

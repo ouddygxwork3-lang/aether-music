@@ -36,6 +36,8 @@ COPY web/package.json web/package-lock.json* ./
 RUN npm ci
 
 COPY web ./
+# vite.config.ts reads the app version from ../Cargo.toml
+COPY Cargo.toml /src/Cargo.toml
 COPY --from=rust-builder /src/web/src/wasm ./src/wasm
 
 RUN npm run build
