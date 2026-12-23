@@ -26,6 +26,7 @@ import android.widget.Button
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
+import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
@@ -125,8 +126,12 @@ class MainActivity : AppCompatActivity() {
         val resolver = applicationContext.contentResolver
         when {
             uri == null -> file?.let { reportFileSave(it, "cancelled") }
-            // Android restarted the app behind the picker, so the content and the page are gone.
-            file == null -> thread(name = "aether-save-file") { DocumentFiles.deleteIfEmpty(resolver, uri) }
+            // Android restarted the activity behind the picker, so the content is gone and the page that
+            // asked cannot be told. Without this message the user would think that the file was saved.
+            file == null -> {
+                Toast.makeText(this, R.string.save_interrupted, Toast.LENGTH_LONG).show()
+                thread(name = "aether-save-file") { DocumentFiles.deleteIfEmpty(resolver, uri) }
+            }
             else -> thread(name = "aether-save-file") {
                 val saved = DocumentFiles.write(resolver, uri, file.bytes)
                 if (!saved) DocumentFiles.deleteIfEmpty(resolver, uri)

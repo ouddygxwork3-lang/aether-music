@@ -17,4 +17,5 @@
     <string name="action_retry">Retry</string>
     <string name="action_revert_local">Revert to Local Engine</string>
     <string name="share_chooser_title">Share Track</string>
+    <string name="save_interrupted">File not saved. Please try again.</string>
 </resources>

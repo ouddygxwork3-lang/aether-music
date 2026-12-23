@@ -30,7 +30,9 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowToast
 import java.io.File
 import java.util.Base64
 
@@ -41,6 +43,7 @@ class MainActivityFilesTest {
     @get:Rule
     val folder = TemporaryFolder()
 
+    private lateinit var controller: ActivityController<MainActivity>
     private lateinit var activity: MainActivity
     private lateinit var webView: WebView
 
@@ -49,7 +52,8 @@ class MainActivityFilesTest {
         val app = RuntimeEnvironment.getApplication()
         shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
         ServerPrefs.setRemoteServerUrl(app, "https://music.example.com")
-        activity = Robolectric.buildActivity(MainActivity::class.java).setup().get()
+        controller = Robolectric.buildActivity(MainActivity::class.java).setup()
+        activity = controller.get()
         webView = activity.findViewById(R.id.webView)
         PlaybackBridge.activeRemoteOrigin = "https://music.example.com:443"
         showPage("https://music.example.com/settings")
@@ -88,6 +92,32 @@ class MainActivityFilesTest {
         save("r3", "backup.json", "application/json", "{}")
         finishPicker(nextPicker(), Uri.fromFile(File(folder.root, "missing/backup.json")))
         assertEquals("""{"requestId":"r3","status":"failed"}""", awaitResult())
+    }
+
+    @Test
+    fun saysThatNothingWasSavedWhenAndroidRestartedTheActivityBehindThePicker() {
+        save("r9", "backup.json", "application/json", "{}")
+        val requestCode = shadowOf(activity).nextStartedActivityForResult.requestCode
+        val target = folder.newFile("backup.json")
+
+        controller.recreate()
+        assertNull(ShadowToast.getLatestToast())
+        val picked = Intent().setData(Uri.fromFile(target))
+        controller.get().activityResultRegistry.dispatchResult(requestCode, Activity.RESULT_OK, picked)
+
+        assertEquals(activity.getString(R.string.save_interrupted), ShadowToast.getTextOfLatestToast())
+        assertEquals("", target.readText())
+    }
+
+    @Test
+    fun staysQuietWhenThePickerIsClosedAfterSuchARestart() {
+        save("r10", "backup.json", "application/json", "{}")
+        val requestCode = shadowOf(activity).nextStartedActivityForResult.requestCode
+
+        controller.recreate()
+        controller.get().activityResultRegistry.dispatchResult(requestCode, Activity.RESULT_CANCELED, null)
+
+        assertNull(ShadowToast.getLatestToast())
     }
 
     @Test
