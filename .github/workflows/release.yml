@@ -41,16 +41,18 @@ jobs:
       - name: Verify checksum and publish GitHub Release
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
           TAG: ${{ inputs.tag }}
           TITLE: ${{ inputs.title }}
           TARGET: ${{ inputs.target_commitish }}
         run: |
           ls -lh release-assets
           (cd release-assets && sha256sum -c *.sha256)
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" release-assets/*.apk release-assets/*.sha256 --clobber
+          if gh release view "${TAG}" --repo "${REPO}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-assets/*.apk release-assets/*.sha256 --repo "${REPO}" --clobber
           else
             gh release create "${TAG}" release-assets/*.apk release-assets/*.sha256 \
+              --repo "${REPO}" \
               --target "${TARGET}" \
               --title "${TITLE}" \
               --generate-notes
