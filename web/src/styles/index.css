@@ -65,15 +65,15 @@
   --error: #ff3b30;
 }
 
-/* 9 Canonical Accent Presets (§8.2) */
+/* 9 Canonical Accent Presets (§8.2). White text is unreadable on the bright ones, so those set a dark --on-accent. */
 [data-accent="celadon"] { --accent: #0ee0c2; --accent-soft: rgba(14, 224, 194, 0.16); --on-accent: #061416; }
 [data-theme="light"][data-accent="celadon"] { --accent: #007d6b; --accent-soft: rgba(0, 125, 107, 0.14); --on-accent: #ffffff; }
 [data-accent="crimson"] { --accent: #fa243c; --accent-soft: rgba(250, 36, 60, 0.18); }
-[data-accent="amber"] { --accent: #ff9f0a; --accent-soft: rgba(255, 159, 10, 0.18); }
+[data-accent="amber"] { --accent: #ff9f0a; --accent-soft: rgba(255, 159, 10, 0.18); --on-accent: #061416; }
 [data-theme="light"][data-accent="amber"] { --accent: #ff9500; }
-[data-accent="emerald"] { --accent: #30d158; --accent-soft: rgba(48, 209, 88, 0.18); }
+[data-accent="emerald"] { --accent: #30d158; --accent-soft: rgba(48, 209, 88, 0.18); --on-accent: #061416; }
 [data-theme="light"][data-accent="emerald"] { --accent: #34c759; }
-[data-accent="cyan"] { --accent: #40c8e0; --accent-soft: rgba(64, 200, 224, 0.18); }
+[data-accent="cyan"] { --accent: #40c8e0; --accent-soft: rgba(64, 200, 224, 0.18); --on-accent: #061416; }
 [data-theme="light"][data-accent="cyan"] { --accent: #30b0c7; }
 [data-accent="azure"] { --accent: #0a84ff; --accent-soft: rgba(10, 132, 255, 0.18); }
 [data-theme="light"][data-accent="azure"] { --accent: #007aff; }
