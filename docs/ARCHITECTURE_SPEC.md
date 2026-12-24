@@ -212,7 +212,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.1.0"
+version = "x.y.z"  # the only copy of the app version
 edition = "2021"
 license = "MIT"
 ```
@@ -438,7 +438,7 @@ export interface MoodSection {
 
 | Method & Path | Query / Body Params | Exact JSON Response (`200 OK`) |
 |---|---|---|
-| `GET /api/health` | — | `{ "status": "ok", "app": "aether", "version": "1.1.0", "uptimeSeconds": 124, "platform": "desktop" \| "android", "capabilities": { "innertube": true, "pipedFallback": true, "localAudio": true, "apkHub": true } }` |
+| `GET /api/health` | — | `{ "status": "ok", "app": "aether", "version": "x.y.z", "uptimeSeconds": 124, "platform": "desktop" \| "android", "capabilities": { "innertube": true, "pipedFallback": true, "localAudio": true, "apkHub": true } }` |
 | `POST /api/auth/login` | `{ "password": string }` | `{ "ok": true }` + `Set-Cookie: aether_session=…; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000`; wrong password → `401 UNAUTHORIZED`. When `AETHER_PASSWORD` is set, every other `/api/*` path except `/api/health`, `/api/apk/info` and `/api/apk/download` needs this cookie. |
 | `GET /api/home` | `continuation?: string`, `lang?: "th" \| "en"` | `{ "shelves": Shelf[], "continuation": string \| null }` |
 | `GET /api/explore` | `country?: string` (default `"TH"`) | `{ "editorial": Shelf \| null, "shelves": Shelf[], "moods": MoodCategory[] }` |
