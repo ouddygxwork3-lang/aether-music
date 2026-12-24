@@ -144,6 +144,12 @@ docker run -d --name aether -p 8765:8765 -v aether_data:/data -e AETHER_PASSWORD
 
 ## Changelog
 
+### v1.1.1 (versionCode 10101) — Readable Buttons on Bright Accents
+
+- **Button text on the amber, emerald and cyan accents is now dark instead of white.** White had a contrast of only about 2:1 there; it is now at least 7:1 in the dark and light themes. The other accents look the same as before.
+- **The check mark on the selected color** in **Settings** is readable on those accents too.
+- **Updating:** install over v1.0.0, v1.0.2 or v1.1.0; nothing is lost. From v1.0.1, follow [Updating to v1.0.2 on Android](#updating-to-v102-on-android) first.
+
 ### v1.1.0 (versionCode 10100) — Rinoto (ริโนโตะ) Rebrand, Celadon Aurora Theme & Hybrid Logo Kit
 
 **Brand & Theme**
