@@ -172,7 +172,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         navigator.mediaSession.metadata = new MediaMetadata({
           title: currentTrack.title,
           artist: currentTrack.artist,
-          album: currentTrack.album || 'Aether Music',
+          album: currentTrack.album || 'Rinoto',
           artwork: absArtwork
             ? [
                 { src: absArtwork, sizes: '480x480', type: 'image/jpeg' },
@@ -189,7 +189,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       videoId: currentTrack.videoId,
       title: currentTrack.title,
       artist: currentTrack.artist,
-      album: currentTrack.album || 'Aether',
+      album: currentTrack.album || 'Rinoto',
       artworkUrl: absArtwork,
       durationMs: Math.round((duration || currentTrack.durationMs / 1000) * 1000),
       positionMs: Math.round(currentTime * 1000),

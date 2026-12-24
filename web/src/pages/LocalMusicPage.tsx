@@ -49,7 +49,7 @@ export const LocalMusicPage: React.FC = () => {
             <button
               type="button"
               onClick={() => void playTrack(tracks[0], tracks, 0)}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-white text-sm font-bold shadow press-card"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-sm font-bold shadow press-card"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>{t('player.playAll')}</span>
@@ -117,7 +117,7 @@ export const LocalMusicPage: React.FC = () => {
             {t('local.supported')}
           </p>
           {!uploading && (
-            <span className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-white text-xs font-bold shadow-lg">
+            <span className="mt-2 inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-bold shadow-lg">
               {t('local.selectFiles')}
             </span>
           )}

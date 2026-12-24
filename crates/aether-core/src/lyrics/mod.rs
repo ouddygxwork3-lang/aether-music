@@ -19,7 +19,7 @@ impl LyricsService {
     pub fn new(db: Database) -> Result<Self> {
         let http = reqwest::Client::builder()
             .user_agent(concat!(
-                "AetherMusic/",
+                "Rinoto/",
                 env!("CARGO_PKG_VERSION"),
                 " (https://github.com/ouddygxwork3-lang/aether-music)"
             ))

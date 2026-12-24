@@ -74,7 +74,7 @@ export const LibraryPage: React.FC = () => {
     const isM3u = file.name.toLowerCase().endsWith('.m3u8') || file.name.toLowerCase().endsWith('.m3u');
     try {
       const content = await file.text();
-      const baseName = file.name.replace(/\.(aether\.json|json|m3u8|m3u)$/i, '');
+      const baseName = file.name.replace(/\.(rinoto\.json|aether\.json|json|m3u8|m3u)$/i, '');
       const res = await api.importPlaylist(isM3u ? 'm3u8' : 'json', content, baseName);
       await refreshPlaylists();
       showToast(`${t('library.importSuccess')} (${res.importedCount})`, 'success');
@@ -213,7 +213,7 @@ export const LibraryPage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void playTrack(likedTracks[0], likedTracks, 0)}
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-white text-sm font-bold shadow press-card"
+                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-sm font-bold shadow press-card"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>{t('player.playAll')}</span>
@@ -287,7 +287,7 @@ export const LibraryPage: React.FC = () => {
                 <button
                   type="submit"
                   disabled={!plName.trim()}
-                  className="px-5 py-2 rounded-full bg-[var(--accent)] text-white text-xs font-bold disabled:opacity-50"
+                  className="px-5 py-2 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-bold disabled:opacity-50"
                 >
                   {t('common.create')}
                 </button>
@@ -369,7 +369,7 @@ export const LibraryPage: React.FC = () => {
               type="button"
               disabled={uploading}
               onClick={() => localInputRef.current?.click()}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-white text-sm font-bold shadow press-card disabled:opacity-50"
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-sm font-bold shadow press-card disabled:opacity-50"
             >
               <Upload className="w-4 h-4" />
               <span>{uploading ? t('local.uploading') : t('local.selectFiles')}</span>

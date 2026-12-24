@@ -220,7 +220,7 @@ export const ShelfCarousel: React.FC<ShelfCarouselProps> = ({ shelf }) => {
                     className="w-full h-full shadow-lg"
                   />
                   <div
-                    className={`absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-[var(--accent)] text-white shadow-xl flex items-center justify-center opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 ${
+                    className={`absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-[var(--accent)] text-[var(--on-accent)] shadow-xl flex items-center justify-center opacity-0 translate-y-1 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-200 ${
                       isArtist ? 'right-1/2 translate-x-1/2 bottom-3' : ''
                     }`}
                   >

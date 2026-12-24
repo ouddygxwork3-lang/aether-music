@@ -1264,7 +1264,10 @@ fn build_local_track_record(
 }
 
 fn extract_track_id_from_m3u_uri(line: &str) -> Option<String> {
-    if let Some(id) = line.strip_prefix("aether://track/") {
+    if let Some(id) = line
+        .strip_prefix("rinoto://track/")
+        .or_else(|| line.strip_prefix("aether://track/"))
+    {
         let cleaned = id.trim();
         if validate_track_id(cleaned).is_ok() {
             return Some(cleaned.to_string());
@@ -1357,13 +1360,19 @@ mod tests {
         assert_eq!(imported_json.imported_count, 2);
         assert_eq!(imported_json.playlist.name, "JSON Copy");
 
-        // Export M3U8 & re-import
+        // Export M3U8 & re-import (plus rinoto://track/ compatibility)
         let (_, m3u8) = db.export_playlist_m3u8(&pl.id).unwrap();
         assert!(m3u8.contains("#EXTM3U"));
         assert!(m3u8.contains("aether://track/jfKfPfyJRdk"));
         let imported_m3u8 = db.import_playlist("m3u8", &m3u8, None).unwrap();
         assert_eq!(imported_m3u8.imported_count, 2);
         assert_eq!(imported_m3u8.playlist.name, "Chill Mix");
+
+        let rinoto_m3u8 = m3u8.replace("aether://track/", "rinoto://track/");
+        let imported_rinoto = db
+            .import_playlist("m3u8", &rinoto_m3u8, Some("Rinoto M3U"))
+            .unwrap();
+        assert_eq!(imported_rinoto.imported_count, 2);
 
         // History & Replay
         db.record_history(&t1, 180_000).unwrap();
@@ -1377,7 +1386,9 @@ mod tests {
         assert_eq!(replay.top_tracks[0].track.video_id, "dQw4w9WgXcQ");
         assert_eq!(replay.top_tracks[0].play_count, 2);
 
-        // Settings persistence & clamping
+        // Settings defaults, persistence & clamping
+        let defaults = db.get_settings().unwrap();
+        assert_eq!(defaults.accent, "celadon");
         let updated = db
             .update_settings(AppSettingsPatch {
                 theme: Some("light".into()),
@@ -1392,5 +1403,12 @@ mod tests {
         assert_eq!(updated.crossfade_seconds, 12);
         assert_eq!(updated.eq_bands[0], 12.0);
         assert_eq!(updated.eq_bands[1], -12.0);
+        let back_to_celadon = db
+            .update_settings(AppSettingsPatch {
+                accent: Some("celadon".into()),
+                ..Default::default()
+            })
+            .unwrap();
+        assert_eq!(back_to_celadon.accent, "celadon");
     }
 }

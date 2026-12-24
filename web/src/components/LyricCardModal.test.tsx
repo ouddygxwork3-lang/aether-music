@@ -23,7 +23,7 @@ test('in the app, the lyric card says it is saved only once the app has written 
   await clickButton('Download PNG');
   await vi.waitFor(() => expect(saveFile).toHaveBeenCalledOnce());
   const [requestId, ...file] = saveFile.mock.calls[0];
-  expect(file).toEqual(['Aether-Lyrics-ศิลปิน-Song.png', 'image/png', 'cGljdHVyZQ==']);
+  expect(file).toEqual(['Rinoto-Lyrics-ศิลปิน-Song.png', 'image/png', 'cGljdHVyZQ==']);
   expect(toasts()).toEqual([]);
 
   await act(async () => window.__aetherFileSaveResult?.({ requestId, status: 'saved' }));

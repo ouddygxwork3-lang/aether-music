@@ -14,7 +14,7 @@ static DURATION_RE: Lazy<Regex> =
     Lazy::new(|| Regex::new(r"^\d{1,2}:\d{2}(?::\d{2})?$").expect("valid duration regex"));
 
 const MOOD_FALLBACK_COLORS: [&str; 8] = [
-    "#FA243C", "#FF9F0A", "#30D158", "#40C8E0", "#0A84FF", "#5E5CE6", "#BF5AF2", "#FF375F",
+    "#0EE0C2", "#FF9F0A", "#30D158", "#40C8E0", "#0A84FF", "#5E5CE6", "#BF5AF2", "#FF375F",
 ];
 
 // -----------------------------------------------------------------------------

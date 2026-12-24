@@ -88,7 +88,7 @@ export const DownloadHubContent: React.FC = () => {
 
   const handlePwa = async () => {
     const ok = await triggerPwaInstall();
-    if (ok) showToast('Aether PWA installed!', 'success');
+    if (ok) showToast('Rinoto PWA installed!', 'success');
   };
 
   return (
@@ -105,9 +105,16 @@ export const DownloadHubContent: React.FC = () => {
               <Smartphone className="w-3.5 h-3.5" />
               <span>Android · arm64-v8a · Zero Telemetry</span>
             </div>
-            <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em]">
-              {t('download.title')}
-            </h1>
+            <div className="flex items-center gap-4">
+              <img
+                src="/icons/rinoto-icon-192.png"
+                alt="Rinoto"
+                className="w-14 h-14 sm:w-16 sm:h-16 rounded-[16px] shadow-xl shrink-0"
+              />
+              <h1 className="text-3xl sm:text-4xl font-extrabold tracking-[-0.025em]">
+                {t('download.title')}
+              </h1>
+            </div>
             <p className="text-sm sm:text-base text-[var(--text-secondary)] max-w-xl leading-relaxed">
               {t('download.subtitle')}
             </p>
@@ -197,7 +204,7 @@ export const DownloadHubContent: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => void handleCopySha()}
-                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-surface-3)] hover:bg-[var(--accent)] hover:text-white text-xs font-semibold transition-colors"
+                  className="shrink-0 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--bg-surface-3)] hover:bg-[var(--accent)] hover:text-[var(--on-accent)] text-xs font-semibold transition-colors"
                 >
                   {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
                   <span>{copied ? t('download.copied') : t('common.copy')}</span>

@@ -442,22 +442,22 @@ function ensureContrast(L: number, C: number, h: number, bgLum: number, minRatio
 }
 
 export const DEFAULT_SWIRL_PALETTE: SwirlPalette = {
-  swirlColors: ['#3B1222', '#FA243C', '#5E2478', '#0D0B14'],
+  swirlColors: ['#0B2C2D', '#0EE0C2', '#FFC857', '#061416'],
   swirlRgb: [
-    0.231, 0.071, 0.133,
-    0.98, 0.141, 0.235,
-    0.369, 0.141, 0.471,
-    0.051, 0.043, 0.078,
+    0.043, 0.173, 0.176,
+    0.055, 0.878, 0.761,
+    1.0, 0.784, 0.341,
+    0.024, 0.078, 0.086,
   ],
-  accentDark: '#FA243C',
-  accentLight: '#D91B32',
-  backgroundDark: '#120A0E',
-  backgroundLight: '#FAF5F7',
-  washDark: '#26111A',
-  washLight: '#F3E5EA',
-  playerTextTint: '#FFD8DF',
-  topLuminance: 0.12,
-  rim: { topLeft: '#E8B8C2', middle: '#D8C2E6', bottomRight: '#C4B5D0' },
+  accentDark: '#0EE0C2',
+  accentLight: '#007D6B',
+  backgroundDark: '#061416',
+  backgroundLight: '#F3FAF8',
+  washDark: '#0B2426',
+  washLight: '#E0F2EE',
+  playerTextTint: '#ECFFFC',
+  topLuminance: 0.11,
+  rim: { topLeft: '#A8F5E8', middle: '#FFE3A8', bottomRight: '#7CD4C8' },
 };
 
 export function extractSwirlPalette(rgba: Uint8Array, width: number, height: number): SwirlPalette {

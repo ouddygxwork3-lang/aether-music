@@ -190,7 +190,7 @@ export const SearchPage: React.FC = () => {
               onClick={() => setSource('online')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                 source === 'online'
-                  ? 'bg-[var(--accent)] text-white shadow'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow'
                   : 'text-[var(--text-secondary)]'
               }`}
             >
@@ -202,7 +202,7 @@ export const SearchPage: React.FC = () => {
               onClick={() => setSource('local')}
               className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                 source === 'local'
-                  ? 'bg-[var(--accent)] text-white shadow'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow'
                   : 'text-[var(--text-secondary)]'
               }`}
             >
@@ -351,7 +351,7 @@ export const SearchPage: React.FC = () => {
                     {results.topResult.subtitle}
                   </p>
                 </div>
-                <span className="w-12 h-12 rounded-full bg-[var(--accent)] text-white flex items-center justify-center shadow-lg shrink-0">
+                <span className="w-12 h-12 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shadow-lg shrink-0">
                   <Play className="w-5 h-5 fill-current ml-0.5" />
                 </span>
               </button>

@@ -1,6 +1,9 @@
 import type { TranslationKey } from './en';
 
 export const th: Record<TranslationKey, string> = {
+  // Brand
+  'brand.tagline': 'เสียงใสระดับ Hi-Fi ดั่งแก้วกังวาน',
+
   // Canonical navigation keys (§8.5)
   'nav.home': 'หน้าแรก',
   'nav.explore': 'สำรวจ',
@@ -24,10 +27,10 @@ export const th: Record<TranslationKey, string> = {
   'home.recentlyPlayed': 'เพิ่งฟังเมื่อเร็วๆ นี้',
   'home.replayBanner.title': 'สรุปการฟังบนเครื่องของคุณ',
   'home.replayBanner.subtitle': 'ดูเพลงโปรด ศิลปินที่ฟังบ่อย และสตอรี่สรุปการฟัง — เป็นส่วนตัว 100%',
-  'home.apkBanner.title': 'พกพา Aether ไปทุกที่',
+  'home.apkBanner.title': 'พกพา Rinoto ไปทุกที่',
   'home.apkBanner.subtitle': 'ติดตั้งแอป Android APK หรือ PWA พร้อมเอนจิน Rust ในตัว ไร้การเก็บข้อมูลติดตาม',
   'home.apkBanner.cta': 'ดาวน์โหลดแอป',
-  'home.empty': 'เชื่อมต่อเซิร์ฟเวอร์ Aether เพื่อสตรีมเพลง หรืออัปโหลดไฟล์เสียงคุณภาพสูงจากเครื่องของคุณ',
+  'home.empty': 'เชื่อมต่อเซิร์ฟเวอร์ Rinoto เพื่อสตรีมเพลง หรืออัปโหลดไฟล์เสียงคุณภาพสูงจากเครื่องของคุณ',
 
   // Explore
   'explore.title': 'สำรวจ',
@@ -126,7 +129,7 @@ export const th: Record<TranslationKey, string> = {
   'local.empty': 'ยังไม่ได้อัปโหลดไฟล์เพลงในเครื่อง',
 
   // Replay Stories
-  'replay.title': 'สรุปการฟัง Aether',
+  'replay.title': 'สรุปการฟัง Rinoto',
   'replay.subtitle': 'สถิติการฟังส่วนตัวที่ประมวลผลบนเครื่องของคุณเท่านั้น',
   'replay.period.all': 'ทั้งหมด',
   'replay.period.year': 'ปีนี้',
@@ -183,7 +186,7 @@ export const th: Record<TranslationKey, string> = {
   'settings.backup.import': 'กู้คืนข้อมูลจาก JSON',
   'settings.backup.restored': 'กู้คืนข้อมูลสำเร็จแล้ว',
   'settings.backup.partial': 'กู้คืนไม่สำเร็จบางรายการ',
-  'settings.backup.invalid': 'ไฟล์นี้ไม่ใช่ข้อมูลสำรองของ Aether',
+  'settings.backup.invalid': 'ไฟล์นี้ไม่ใช่ข้อมูลสำรองของ Rinoto',
 
   // Saving files in the Android app
   'file.saved': 'บันทึกไฟล์แล้ว',
@@ -191,7 +194,7 @@ export const th: Record<TranslationKey, string> = {
   'file.failed': 'บันทึกไฟล์ไม่สำเร็จ',
 
   // Download APK Hub
-  'download.title': 'ดาวน์โหลด Aether สำหรับ Android',
+  'download.title': 'ดาวน์โหลด Rinoto สำหรับ Android',
   'download.subtitle': 'มาพร้อมเอนจิน Rust ในตัว รองรับ MediaSession พื้นหลัง และดีไซน์ Liquid Glass เต็มรูปแบบ',
   'download.button': 'ดาวน์โหลดไฟล์ APK',
   'download.unavailable': 'ยังไม่พบไฟล์ APK ที่สร้างไว้',
@@ -199,16 +202,17 @@ export const th: Record<TranslationKey, string> = {
   'download.scanQr': 'สแกนด้วยมือถือ Android',
   'download.scanQrHint': 'ใช้กล้องมือถือสแกน QR โค้ดนี้บนเครือข่ายเดียวกันเพื่อดาวน์โหลดทันที',
   'download.installPwa': 'ติดตั้งเป็นเว็บแอป (PWA)',
-  'download.pwaReady': 'ติดตั้ง Aether ลงหน้าจอหลักหรือเดสก์ท็อปได้ทันที',
+  'download.pwaReady': 'ติดตั้ง Rinoto ลงหน้าจอหลักหรือเดสก์ท็อปได้ทันที',
   'download.pwaInstalled': 'ติดตั้งแอปแล้ว หรือกดไอคอนติดตั้งบนแถบที่อยู่เบราว์เซอร์',
   'download.guideTitle': 'วิธีติดตั้งไฟล์ APK บน Android',
   'download.step1': 'แตะปุ่ม "ดาวน์โหลดไฟล์ APK" หรือสแกน QR โค้ดด้วยมือถือ Android ของคุณ',
-  'download.step2': 'เปิดไฟล์ Aether APK ที่ดาวน์โหลดจากแถบแจ้งเตือนหรือแอปจัดการไฟล์',
+  'download.step2': 'เปิดไฟล์ Rinoto APK ที่ดาวน์โหลดจากแถบแจ้งเตือนหรือแอปจัดการไฟล์',
   'download.step3': 'อนุญาต "ติดตั้งแอปที่ไม่รู้จัก" สำหรับเบราว์เซอร์หากระบบถาม แล้วแตะติดตั้ง',
-  'download.step4': 'เปิดแอป Aether — เซิร์ฟเวอร์ Rust จะทำงานภายในเครื่องที่ 127.0.0.1 โดยไม่ต้องล็อกอิน',
+  'download.step4': 'เปิดแอป Rinoto — เซิร์ฟเวอร์ Rust จะทำงานภายในเครื่องที่ 127.0.0.1 โดยไม่ต้องล็อกอิน',
   'download.copied': 'คัดลอกแล้ว',
 
   // Accents
+  'accent.celadon': 'ศิลาดล',
   'accent.crimson': 'แดงทับทิม',
   'accent.amber': 'อำพัน',
   'accent.emerald': 'มรกต',
@@ -219,7 +223,7 @@ export const th: Record<TranslationKey, string> = {
   'accent.rose': 'กุหลาบ',
 
   // Login
-  'login.title': 'เข้าสู่ระบบ Aether',
+  'login.title': 'เข้าสู่ระบบ Rinoto',
   'login.password': 'รหัสผ่านของเซิร์ฟเวอร์',
   'login.submit': 'เข้าสู่ระบบ',
   'login.wrong': 'รหัสผ่านไม่ถูกต้อง',

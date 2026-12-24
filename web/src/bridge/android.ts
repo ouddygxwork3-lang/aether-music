@@ -330,7 +330,7 @@ export async function shareNativeOrWeb(title: string, artist: string, url: strin
     if (typeof navigator !== 'undefined' && navigator.share) {
       await navigator.share({
         title: `${title} — ${artist}`,
-        text: `Listen to ${title} by ${artist} on Aether`,
+        text: `Listen to ${title} by ${artist} on Rinoto`,
         url,
       });
       return true;

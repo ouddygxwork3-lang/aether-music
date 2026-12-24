@@ -50,30 +50,30 @@ export const ReplayPage: React.FC = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
-    // Deep OLED + vibrant accent mesh backdrop
+    // Deep Celadon Aurora + vibrant accent mesh backdrop
     const grad = ctx.createLinearGradient(0, 0, 1080, 1920);
-    grad.addColorStop(0, '#1B0B14');
-    grad.addColorStop(0.45, '#090910');
-    grad.addColorStop(1, '#120A1E');
+    grad.addColorStop(0, '#061416');
+    grad.addColorStop(0.45, '#081C1F');
+    grad.addColorStop(1, '#0B2426');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1080, 1920);
 
     const glow1 = ctx.createRadialGradient(220, 320, 40, 220, 320, 620);
-    glow1.addColorStop(0, 'rgba(250, 36, 60, 0.58)');
+    glow1.addColorStop(0, 'rgba(14, 224, 194, 0.45)');
     glow1.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow1;
     ctx.fillRect(0, 0, 1080, 1920);
 
     const glow2 = ctx.createRadialGradient(880, 1400, 40, 880, 1400, 620);
-    glow2.addColorStop(0, 'rgba(191, 90, 242, 0.45)');
+    glow2.addColorStop(0, 'rgba(255, 200, 87, 0.35)');
     glow2.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = glow2;
     ctx.fillRect(0, 0, 1080, 1920);
 
     // Header
-    ctx.fillStyle = '#FA243C';
+    ctx.fillStyle = '#0EE0C2';
     ctx.font = '800 34px "Plus Jakarta Sans Variable", sans-serif';
-    ctx.fillText('AETHER REPLAY', 88, 140);
+    ctx.fillText('RINOTO REPLAY', 88, 140);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 108px "Plus Jakarta Sans Variable", sans-serif';
@@ -112,7 +112,7 @@ export const ReplayPage: React.FC = () => {
       ctx.fillStyle = 'rgba(255,255,255,0.78)';
       ctx.font = '600 34px "Plus Jakarta Sans Variable", "Noto Sans Thai Variable", sans-serif';
       ctx.fillText(top1.track.artist.slice(0, 28), 448, 620);
-      ctx.fillStyle = '#FA243C';
+      ctx.fillStyle = '#0EE0C2';
       ctx.font = '700 30px "Plus Jakarta Sans Variable", sans-serif';
       ctx.fillText(`${top1.playCount} plays`, 448, 682);
     }
@@ -127,7 +127,7 @@ export const ReplayPage: React.FC = () => {
     ctx.fillText(t('replay.topTracks'), 136, 880);
     data.topTracks.slice(0, 5).forEach((item, idx) => {
       const y = 960 + idx * 72;
-      ctx.fillStyle = '#FA243C';
+      ctx.fillStyle = '#0EE0C2';
       ctx.font = '800 32px "Plus Jakarta Sans Variable", sans-serif';
       ctx.fillText(`${idx + 1}`, 136, y);
       ctx.fillStyle = '#FFFFFF';
@@ -148,7 +148,7 @@ export const ReplayPage: React.FC = () => {
     ctx.fillText(t('replay.topArtists'), 136, 1410);
     data.topArtists.slice(0, 4).forEach((a, idx) => {
       const y = 1485 + idx * 62;
-      ctx.fillStyle = '#BF5AF2';
+      ctx.fillStyle = '#FFC857';
       ctx.font = '800 30px "Plus Jakarta Sans Variable", sans-serif';
       ctx.fillText(`${idx + 1}`, 136, y);
       ctx.fillStyle = '#FFFFFF';
@@ -161,11 +161,11 @@ export const ReplayPage: React.FC = () => {
 
     ctx.fillStyle = 'rgba(255,255,255,0.55)';
     ctx.font = '600 26px "Plus Jakarta Sans Variable", sans-serif';
-    ctx.fillText('100% On-Device Private Insights · Aether Music', 88, 1840);
+    ctx.fillText('100% On-Device Private Insights · Rinoto', 88, 1840);
 
     const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/png', 1));
     if (!blob) return;
-    await saveFile(blob, `Aether-Replay-${period}.png`, 'replay.sharePoster', (key, tone) =>
+    await saveFile(blob, `Rinoto-Replay-${period}.png`, 'replay.sharePoster', (key, tone) =>
       showToast(t(key), tone)
     );
   };
@@ -195,7 +195,7 @@ export const ReplayPage: React.FC = () => {
                 onClick={() => setPeriod(p)}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all ${
                   period === p
-                    ? 'bg-[var(--accent)] text-white shadow'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow'
                     : 'text-[var(--text-secondary)]'
                 }`}
               >
@@ -212,7 +212,7 @@ export const ReplayPage: React.FC = () => {
                   setSlide(0);
                   setStoryOpen(true);
                 }}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent)] text-white text-xs font-bold shadow-lg press-card"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-bold shadow-lg press-card"
               >
                 <Play className="w-3.5 h-3.5 fill-current" />
                 <span>{t('replay.startStory')}</span>
@@ -262,7 +262,7 @@ export const ReplayPage: React.FC = () => {
               </p>
             </div>
             <div className="rounded-[22px] glass-surface p-5 space-y-1">
-              <Disc className="w-5 h-5 text-[#BF5AF2] mb-2" />
+              <Disc className="w-5 h-5 text-[#FFC857] mb-2" />
               <p className="text-3xl font-extrabold tabular-nums">{data.uniqueTracks}</p>
               <p className="text-xs font-semibold text-[var(--text-secondary)]">
                 {t('replay.uniqueTracks')}
@@ -337,7 +337,7 @@ export const ReplayPage: React.FC = () => {
                       </div>
                       <div className="h-2 rounded-full bg-[var(--bg-surface-2)] overflow-hidden">
                         <div
-                          className="h-full rounded-full bg-gradient-to-r from-[var(--accent)] to-[#BF5AF2]"
+                          className="h-full rounded-full bg-gradient-to-r from-[var(--accent)] to-[#FFC857]"
                           style={{ width: `${(a.playCount / maxPlays) * 100}%` }}
                         />
                       </div>
@@ -380,7 +380,7 @@ export const ReplayPage: React.FC = () => {
       {/* INTERACTIVE ANIMATED REPLAY STORIES FULL-SCREEN DECK */}
       {storyOpen && data && (
         <div className="fixed inset-0 z-[90] bg-black/90 backdrop-blur-xl flex items-center justify-center p-4 text-white">
-          <div className="relative w-full max-w-[420px] h-[740px] max-h-[90vh] rounded-[34px] overflow-hidden border border-white/15 shadow-2xl flex flex-col justify-between p-6 bg-gradient-to-br from-[#2B0C18] via-[#0B0B12] to-[#1D0D2E]">
+          <div className="relative w-full max-w-[420px] h-[740px] max-h-[90vh] rounded-[34px] overflow-hidden border border-white/15 shadow-2xl flex flex-col justify-between p-6 bg-gradient-to-br from-[#0B2C2D] via-[#061416] to-[#16211B]">
             {/* Progress Bars */}
             <div className="flex items-center gap-1.5 z-20">
               {Array.from({ length: totalSlides }).map((_, i) => (
@@ -405,7 +405,7 @@ export const ReplayPage: React.FC = () => {
               {slide === 0 && (
                 <>
                   <span className="px-3.5 py-1 rounded-full bg-white/12 text-xs font-bold uppercase tracking-widest">
-                    Aether Replay
+                    Rinoto Replay
                   </span>
                   <p className="text-7xl font-black tracking-tight tabular-nums">
                     {formatMinutes(data.totalListeningMs)}
@@ -419,7 +419,7 @@ export const ReplayPage: React.FC = () => {
 
               {slide === 1 && data.topTracks[0] && (
                 <>
-                  <span className="px-3.5 py-1 rounded-full bg-[var(--accent)] text-xs font-bold uppercase tracking-widest">
+                  <span className="px-3.5 py-1 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-bold uppercase tracking-widest">
                     #1 {t('replay.topTracks')}
                   </span>
                   <ArtworkImage
@@ -480,7 +480,7 @@ export const ReplayPage: React.FC = () => {
                       className="flex items-center justify-between p-3.5 rounded-[16px] bg-white/10 backdrop-blur-md"
                     >
                       <span className="font-bold text-base truncate">
-                        <span className="text-[#BF5AF2] mr-2.5">#{idx + 1}</span>
+                        <span className="text-[#FFC857] mr-2.5">#{idx + 1}</span>
                         {a.artist}
                       </span>
                       <span className="text-xs font-bold text-white/75">{a.playCount} plays</span>
@@ -499,7 +499,7 @@ export const ReplayPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void exportPosterPng()}
-                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[var(--accent)] text-white font-bold text-sm shadow-xl press-card"
+                    className="inline-flex items-center gap-2 px-6 py-3.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-bold text-sm shadow-xl press-card"
                   >
                     <Download className="w-4 h-4" />
                     <span>{t('replay.sharePoster')}</span>

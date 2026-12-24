@@ -1,5 +1,13 @@
-const CACHE_NAME = 'aether-shell-v1';
-const STATIC_ASSETS = ['/', '/manifest.webmanifest', '/icons/aether-icon.svg', '/icons/aether-maskable.svg'];
+const CACHE_NAME = 'rinoto-shell-v1';
+const STATIC_ASSETS = [
+  '/',
+  '/manifest.webmanifest',
+  '/favicon.ico',
+  '/icons/rinoto-sidebar-72.png',
+  '/icons/rinoto-icon-192.png',
+  '/icons/rinoto-icon-512.png',
+  '/icons/rinoto-maskable-512.png',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(

@@ -1,9 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="aether_bg_dark">#FF060609</color>
-    <color name="aether_surface_dark">#FF111118</color>
-    <color name="aether_bg_light">#FFF5F6FA</color>
-    <color name="aether_accent">#FFFA243C</color>
+    <color name="aether_bg_dark">#FF061416</color>
+    <color name="aether_surface_dark">#FF0D2023</color>
+    <color name="aether_bg_light">#FFF3FAF8</color>
+    <color name="aether_accent">#FF0EE0C2</color>
     <color name="aether_text_primary">#FFFFFFFF</color>
     <color name="aether_text_secondary">#B3FFFFFF</color>
 </resources>

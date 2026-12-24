@@ -249,6 +249,7 @@ export interface LocalTrackRecord {
 
 export type ThemeMode = 'dark' | 'light' | 'system';
 export type AccentKey =
+  | 'celadon'
   | 'crimson'
   | 'amber'
   | 'emerald'

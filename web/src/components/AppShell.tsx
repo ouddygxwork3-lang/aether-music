@@ -81,16 +81,16 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
             className="w-full flex items-center gap-3 px-2.5 py-2 rounded-[16px] hover:bg-[var(--glass-pill-active)] transition-colors text-left"
           >
             <img
-              src="/icons/aether-icon.svg"
-              alt="Aether"
+              src="/icons/rinoto-sidebar-72.png"
+              alt="Rinoto"
               className="w-9 h-9 rounded-[10px] shadow-md"
             />
-            <div>
+            <div className="min-w-0">
               <span className="block font-extrabold text-lg tracking-[-0.03em] leading-none">
-                Aether
+                Rinoto
               </span>
-              <span className="text-[11px] font-medium text-[var(--text-muted)]">
-                Liquid Glass Audio
+              <span className="block text-[11px] font-medium text-[var(--text-muted)] truncate mt-0.5">
+                {t('brand.tagline')}
               </span>
             </div>
           </button>
@@ -204,11 +204,11 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
           className="flex items-center gap-2.5"
         >
           <img
-            src="/icons/aether-icon.svg"
-            alt="Aether"
+            src="/icons/rinoto-sidebar-72.png"
+            alt="Rinoto"
             className="w-8 h-8 rounded-[9px]"
           />
-          <span className="font-extrabold text-lg tracking-[-0.025em]">Aether</span>
+          <span className="font-extrabold text-lg tracking-[-0.025em]">Rinoto</span>
         </button>
 
         <div className="flex items-center gap-1.5">
@@ -301,7 +301,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 onClick={() => setSidePanel('queue')}
                 className={`px-3 py-1 rounded-full text-xs font-bold ${
                   sidePanel === 'queue'
-                    ? 'bg-[var(--accent)] text-white'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                     : 'text-[var(--text-secondary)]'
                 }`}
               >
@@ -312,7 +312,7 @@ export const AppShell: React.FC<{ children: React.ReactNode }> = ({ children }) 
                 onClick={() => setSidePanel('lyrics')}
                 className={`px-3 py-1 rounded-full text-xs font-bold ${
                   sidePanel === 'lyrics'
-                    ? 'bg-[var(--accent)] text-white'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                     : 'text-[var(--text-secondary)]'
                 }`}
               >

@@ -386,7 +386,7 @@ class MainActivity : AppCompatActivity() {
                         detail = if (activeTargetIsRemote) {
                             "$desc\n\nMake sure the remote server is reachable (HTTPS is required for non-loopback hosts)."
                         } else {
-                            "Local Aether engine failed to respond: $desc"
+                            "Local Rinoto engine failed to respond: $desc"
                         },
                     )
                 }

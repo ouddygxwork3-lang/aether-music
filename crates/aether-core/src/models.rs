@@ -462,7 +462,7 @@ impl Default for AppSettings {
     fn default() -> Self {
         Self {
             theme: "dark".to_string(),
-            accent: "crimson".to_string(),
+            accent: "celadon".to_string(),
             language: "th".to_string(),
             eq_enabled: false,
             eq_mode: "manual".to_string(),
@@ -524,7 +524,8 @@ impl AppSettings {
         if let Some(accent) = patch.accent {
             if matches!(
                 accent.as_str(),
-                "crimson"
+                "celadon"
+                    | "crimson"
                     | "amber"
                     | "emerald"
                     | "cyan"

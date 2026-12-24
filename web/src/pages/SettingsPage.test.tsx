@@ -29,10 +29,10 @@ test.each([
   expect(toasts()).toEqual([]);
 
   const [requestId, fileName, mimeType, base64] = saveFile.mock.calls[0];
-  expect(fileName).toMatch(/^aether-library-backup-\d{4}-\d\d-\d\d\.json$/);
+  expect(fileName).toMatch(/^rinoto-library-backup-\d{4}-\d\d-\d\d\.json$/);
   expect(mimeType).toBe('application/json');
   const backup = JSON.parse(Buffer.from(base64, 'base64').toString('utf8'));
-  expect(backup).toMatchObject({ format: 'aether-backup-v1', likes: [track], playlists: [playlist] });
+  expect(backup).toMatchObject({ format: 'rinoto-backup-v1', likes: [track], playlists: [playlist] });
 
   await act(async () => window.__aetherFileSaveResult?.({ requestId, status }));
   expect(toasts()).toEqual([message]);
@@ -48,7 +48,7 @@ test('in a browser, the backup is still a normal download', async () => {
   await renderApp(<SettingsPage />, responses);
   await clickButton('Export Full Backup JSON');
   await vi.waitFor(() => expect(toasts()).toEqual(['Export Full Backup JSON']));
-  expect(downloads).toEqual(['blob:backup aether-library-backup-0000-00-00.json']);
+  expect(downloads).toEqual(['blob:backup rinoto-library-backup-0000-00-00.json']);
 });
 
 test('the backup leaves out the translation API key but keeps the other settings', async () => {
@@ -94,13 +94,16 @@ const server = {
   },
 };
 
-test('restoring a whole backup sends every item and reports success', async () => {
-  await renderApp(<SettingsPage />, server);
-  await restore(JSON.stringify({ format: 'aether-backup-v1', likes: [track], playlists: [playlist] }));
-  expect(toasts()).toEqual(['Backup restored successfully']);
-  expect(posted('/api/library/likes')).toEqual([{ track }]);
-  expect(posted('/api/library/playlists')).toEqual([{ name: 'Road trip', description: '', tracks: [track] }]);
-});
+test.each(['rinoto-backup-v1', 'aether-backup-v1'] as const)(
+  'restoring a whole %s backup sends every item and reports success',
+  async (format) => {
+    await renderApp(<SettingsPage />, server);
+    await restore(JSON.stringify({ format, likes: [track], playlists: [playlist] }));
+    expect(toasts()).toEqual(['Backup restored successfully']);
+    expect(posted('/api/library/likes')).toEqual([{ track }]);
+    expect(posted('/api/library/playlists')).toEqual([{ name: 'Road trip', description: '', tracks: [track] }]);
+  }
+);
 
 test('restoring counts rejected likes, rejected playlists and songs the server left out', async () => {
   const bad = { ...track, videoId: 'bad1' };
@@ -124,7 +127,7 @@ test.each(['{}', 'null', 'not json', '{"format":"aether-playlist-v1","likes":[{"
   async (content) => {
     await renderApp(<SettingsPage />, server);
     await restore(content);
-    expect(toasts()).toEqual(['This is not an Aether backup file']);
+    expect(toasts()).toEqual(['This is not a Rinoto backup file']);
     expect(posted('/api/library/likes')).toEqual([]);
   }
 );

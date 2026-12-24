@@ -1,4 +1,7 @@
 export const en = {
+  // Brand
+  'brand.tagline': 'Liquid Glass Hi-Fi. Pure Resonance.',
+
   // Canonical navigation keys (§8.5)
   'nav.home': 'Home',
   'nav.explore': 'Explore',
@@ -22,10 +25,10 @@ export const en = {
   'home.recentlyPlayed': 'Recently Played',
   'home.replayBanner.title': 'Your On-Device Replay',
   'home.replayBanner.subtitle': 'Explore your top tracks, artists, and listening stories — 100% private.',
-  'home.apkBanner.title': 'Take Aether Everywhere',
+  'home.apkBanner.title': 'Take Rinoto Everywhere',
   'home.apkBanner.subtitle': 'Install the native Android APK or PWA with embedded Rust engine & zero telemetry.',
   'home.apkBanner.cta': 'Get App',
-  'home.empty': 'Connect to Aether server to stream personalized mixes, or upload local lossless audio.',
+  'home.empty': 'Connect to Rinoto server to stream personalized mixes, or upload local lossless audio.',
 
   // Explore
   'explore.title': 'Explore',
@@ -124,7 +127,7 @@ export const en = {
   'local.empty': 'No local audio tracks uploaded yet.',
 
   // Replay Stories
-  'replay.title': 'Aether Replay',
+  'replay.title': 'Rinoto Replay',
   'replay.subtitle': 'Your private on-device listening insights',
   'replay.period.all': 'All Time',
   'replay.period.year': 'This Year',
@@ -181,7 +184,7 @@ export const en = {
   'settings.backup.import': 'Restore Backup JSON',
   'settings.backup.restored': 'Backup restored successfully',
   'settings.backup.partial': 'Some items could not be restored',
-  'settings.backup.invalid': 'This is not an Aether backup file',
+  'settings.backup.invalid': 'This is not a Rinoto backup file',
 
   // Saving files in the Android app
   'file.saved': 'File saved',
@@ -189,7 +192,7 @@ export const en = {
   'file.failed': 'Could not save the file',
 
   // Download APK Hub
-  'download.title': 'Get Aether for Android',
+  'download.title': 'Get Rinoto for Android',
   'download.subtitle': 'Full Rust engine embedded on-device with native MediaSession & Liquid Glass UI.',
   'download.button': 'Download APK',
   'download.unavailable': 'APK build not found yet',
@@ -197,16 +200,17 @@ export const en = {
   'download.scanQr': 'Scan with Android Phone',
   'download.scanQrHint': 'Point your camera at this QR code on the same network to download directly.',
   'download.installPwa': 'Install as Web App (PWA)',
-  'download.pwaReady': 'Install Aether directly to your desktop or home screen.',
+  'download.pwaReady': 'Install Rinoto directly to your desktop or home screen.',
   'download.pwaInstalled': 'App is installed or ready via your browser install icon.',
   'download.guideTitle': 'Android Sideload Guide',
   'download.step1': 'Tap "Download APK" or scan the QR code from your Android phone.',
-  'download.step2': 'Open the downloaded Aether APK from your notification shade or Files app.',
+  'download.step2': 'Open the downloaded Rinoto APK from your notification shade or Files app.',
   'download.step3': 'Allow "Install unknown apps" for your browser if prompted, then tap Install.',
-  'download.step4': 'Launch Aether — the embedded Rust server runs locally at 127.0.0.1 with zero cloud account needed.',
+  'download.step4': 'Launch Rinoto — the embedded Rust server runs locally at 127.0.0.1 with zero cloud account needed.',
   'download.copied': 'Copied to clipboard',
 
   // Accents
+  'accent.celadon': 'Celadon',
   'accent.crimson': 'Crimson',
   'accent.amber': 'Amber',
   'accent.emerald': 'Emerald',
@@ -217,7 +221,7 @@ export const en = {
   'accent.rose': 'Rose',
 
   // Login
-  'login.title': 'Sign in to Aether',
+  'login.title': 'Sign in to Rinoto',
   'login.password': 'Server password',
   'login.submit': 'Sign in',
   'login.wrong': 'Incorrect password',

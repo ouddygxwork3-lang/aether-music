@@ -172,7 +172,7 @@ export const PlaylistDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void handleSaveEdit()}
-                    className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[var(--accent)] text-white text-xs font-bold"
+                    className="inline-flex items-center gap-1 px-4 py-1.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-bold"
                   >
                     <Check className="w-3.5 h-3.5" /> {t('common.save')}
                   </button>
@@ -206,7 +206,7 @@ export const PlaylistDetailPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => void playTrack(tracks[0], tracks, 0)}
-                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-white text-sm font-bold shadow-lg press-card"
+                    className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-sm font-bold shadow-lg press-card"
                   >
                     <Play className="w-4 h-4 fill-current" />
                     <span>{t('player.playAll')}</span>

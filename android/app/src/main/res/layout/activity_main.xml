@@ -27,7 +27,7 @@
             android:layout_width="96dp"
             android:layout_height="96dp"
             android:contentDescription="@string/app_name"
-            android:src="@drawable/ic_launcher_foreground" />
+            android:src="@mipmap/ic_launcher_foreground" />
 
         <TextView
             android:layout_width="wrap_content"
@@ -73,7 +73,7 @@
             android:layout_width="84dp"
             android:layout_height="84dp"
             android:contentDescription="@string/app_name"
-            android:src="@drawable/ic_launcher_foreground" />
+            android:src="@mipmap/ic_launcher_foreground" />
 
         <TextView
             android:id="@+id/errorTitle"
@@ -104,7 +104,7 @@
             android:background="@drawable/bg_button_primary"
             android:text="@string/action_retry"
             android:textAllCaps="false"
-            android:textColor="@color/aether_text_primary"
+            android:textColor="@color/aether_bg_dark"
             android:textSize="15sp"
             android:textStyle="bold" />
 

@@ -233,7 +233,7 @@ async fn missing_web_ui() -> impl IntoResponse {
             header::CONTENT_TYPE,
             HeaderValue::from_static("text/html; charset=utf-8"),
         )],
-        "<!doctype html><html><body style='background:#000;color:#fff;font-family:sans-serif;padding:2rem'><h1>Aether Music Server</h1><p>API is running. Build <code>web/dist</code> to serve the Web UI.</p></body></html>",
+        "<!doctype html><html><body style='background:#061416;color:#fff;font-family:sans-serif;padding:2rem'><h1>Rinoto Music Server</h1><p>API is running. Build <code>web/dist</code> to serve the Web UI.</p></body></html>",
     )
 }
 
@@ -250,14 +250,14 @@ pub async fn start_server_on(
     let router = build_router(state).await;
     let handle = tokio::spawn(async move {
         if let Err(err) = axum::serve(listener, router).await {
-            tracing::error!("Aether HTTP server exited with error: {err}");
+            tracing::error!("Rinoto HTTP server exited with error: {err}");
         }
     });
 
     Ok((port, handle))
 }
 
-/// Starts the Aether server bound to `addr` with an explicit graceful-shutdown oneshot handle
+/// Starts the Rinoto server bound to `addr` with an explicit graceful-shutdown oneshot handle
 /// (used by `aether-android-ffi` so `NativeBridge.stopServer()` shuts down cleanly).
 pub async fn start_server_with_shutdown(
     addr: SocketAddr,
@@ -276,7 +276,7 @@ pub async fn start_server_with_shutdown(
             let _ = shutdown_rx.await;
         });
         if let Err(err) = server.await {
-            tracing::error!("Aether HTTP server exited with error: {err}");
+            tracing::error!("Rinoto HTTP server exited with error: {err}");
         }
     });
 

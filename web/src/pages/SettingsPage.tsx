@@ -43,7 +43,8 @@ const TRANSLATION_LANGS = [
   { code: 'fr', label: 'Français' },
 ];
 
-const BACKUP_FORMAT = 'aether-backup-v1';
+const BACKUP_FORMAT = 'rinoto-backup-v1';
+const ACCEPTED_BACKUP_FORMATS = new Set(['rinoto-backup-v1', 'aether-backup-v1']);
 
 export const SettingsPage: React.FC = () => {
   const { settings, resolvedTheme, updateSettings, health, serverOnline, refreshHealth, t } =
@@ -95,7 +96,7 @@ export const SettingsPage: React.FC = () => {
         playlists: detailedPlaylists,
       };
       const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-      const fileName = `aether-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      const fileName = `rinoto-library-backup-${new Date().toISOString().slice(0, 10)}.json`;
       await saveFile(blob, fileName, 'settings.backup.export', (key, tone) => showToast(t(key), tone));
     } catch {
       showToast('Failed to export backup', 'error');
@@ -107,7 +108,7 @@ export const SettingsPage: React.FC = () => {
     e.target.value = '';
     if (!file) return;
     const backup = await file.text().then(JSON.parse).catch(() => null);
-    if (backup?.format !== BACKUP_FORMAT) {
+    if (!ACCEPTED_BACKUP_FORMATS.has(backup?.format)) {
       showToast(t('settings.backup.invalid'), 'error');
       return;
     }
@@ -182,12 +183,12 @@ export const SettingsPage: React.FC = () => {
           </div>
         </div>
 
-        {/* 8 Curated Accent Presets (§8.2) */}
+        {/* 9 Curated Accent Presets (§8.2) */}
         <div className="space-y-2.5">
           <p className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
             {t('settings.accent')}
           </p>
-          <div className="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
+          <div className="grid grid-cols-3 sm:grid-cols-9 gap-2.5">
             {ACCENT_PRESETS.map((preset) => {
               const active = settings.accent === preset.key;
               const hex = resolvedTheme === 'light' ? preset.lightHex : preset.darkHex;
@@ -204,7 +205,15 @@ export const SettingsPage: React.FC = () => {
                     className="w-8 h-8 rounded-full flex items-center justify-center shadow-md"
                     style={{ backgroundColor: hex }}
                   >
-                    {active && <Check className="w-4 h-4 text-white" />}
+                    {active && (
+                      <Check
+                        className={`w-4 h-4 ${
+                          preset.key === 'celadon' && resolvedTheme === 'dark'
+                            ? 'text-[#061416]'
+                            : 'text-white'
+                        }`}
+                      />
+                    )}
                   </span>
                   <span className="text-[11px] font-semibold truncate w-full text-center">
                     {t(`accent.${preset.key}`)}
@@ -463,7 +472,7 @@ export const SettingsPage: React.FC = () => {
               <button
                 type="button"
                 onClick={handleSaveRemoteUrl}
-                className="px-5 py-2.5 rounded-[12px] bg-[var(--accent)] text-white text-xs font-bold"
+                className="px-5 py-2.5 rounded-[12px] bg-[var(--accent)] text-[var(--on-accent)] text-xs font-bold"
               >
                 {t('common.save')}
               </button>

@@ -169,7 +169,7 @@ export const BrowsePage: React.FC = () => {
                 <button
                   type="button"
                   onClick={handlePlayAll}
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--accent)] text-white font-bold text-sm shadow-xl hover:brightness-110 press-card"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-bold text-sm shadow-xl hover:brightness-110 press-card"
                 >
                   <Play className="w-4 h-4 fill-current" />
                   <span>{t('player.playAll')}</span>

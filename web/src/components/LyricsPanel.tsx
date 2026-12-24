@@ -179,7 +179,7 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({ immersive = false }) =
             onClick={() => void handleToggleTranslate()}
             className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all disabled:opacity-40 ${
               translateOn
-                ? 'bg-[var(--accent)] text-white shadow'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow'
                 : 'bg-white/10 hover:bg-white/18 text-current'
             }`}
           >

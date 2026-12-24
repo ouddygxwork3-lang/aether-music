@@ -254,7 +254,7 @@ export const NowPlayingOverlay: React.FC = () => {
               type="button"
               onClick={() => void toggleLike(currentTrack)}
               className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 press-glyph transition-colors ${
-                liked ? 'bg-[var(--accent)] text-white shadow-lg' : 'bg-white/12 hover:bg-white/22'
+                liked ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-lg' : 'bg-white/12 hover:bg-white/22'
               }`}
               aria-label="Toggle Like"
             >
@@ -381,7 +381,7 @@ export const NowPlayingOverlay: React.FC = () => {
               onClick={() => setEqModalOpen(true)}
               className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full text-xs font-bold backdrop-blur-xl transition-colors press-card ${
                 settings.eqEnabled
-                  ? 'bg-[var(--accent)] text-white shadow'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow'
                   : 'bg-white/12 hover:bg-white/22'
               }`}
             >

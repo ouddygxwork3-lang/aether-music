@@ -43,7 +43,17 @@ export const LoginPage: React.FC = () => {
         onSubmit={(e) => void submit(e)}
         className="w-full max-w-sm rounded-[24px] glass-card p-6 space-y-4"
       >
-        <h1 className="text-xl font-bold">{t('login.title')}</h1>
+        <div className="flex items-center gap-3">
+          <img
+            src="/icons/rinoto-icon-192.png"
+            alt="Rinoto"
+            className="w-12 h-12 rounded-[13px] shadow-md shrink-0"
+          />
+          <div>
+            <h1 className="text-xl font-bold leading-tight">{t('login.title')}</h1>
+            <p className="text-xs font-medium text-[var(--text-muted)]">{t('brand.tagline')}</p>
+          </div>
+        </div>
         <label className="block space-y-1.5">
           <span className="text-sm font-semibold">{t('login.password')}</span>
           <input

@@ -7,7 +7,7 @@ use tokio::net::TcpListener;
 use tracing_subscriber::EnvFilter;
 
 #[derive(Debug, Parser)]
-#[command(name = "aether-server", version, about = "Aether Music Player HTTP Backend")]
+#[command(name = "aether-server", version, about = "Rinoto Music Player HTTP Backend")]
 struct Cli {
     /// Host/IP address to bind (default 127.0.0.1; pass 0.0.0.0 for LAN access).
     #[arg(long = "bind", alias = "host", env = "AETHER_HOST", default_value = "127.0.0.1")]
@@ -64,7 +64,7 @@ async fn main() -> anyhow::Result<()> {
 
     let router = build_router(state).await;
 
-    tracing::info!("Aether Music Server v{} listening on http://{}", env!("CARGO_PKG_VERSION"), local_addr);
+    tracing::info!("Rinoto Music Server v{} listening on http://{}", env!("CARGO_PKG_VERSION"), local_addr);
     if local_addr.ip().is_unspecified() {
         if let Some(lan_ip) = detect_lan_ip() {
             tracing::info!("LAN access URL: http://{}:{}", lan_ip, local_addr.port());
@@ -75,7 +75,7 @@ async fn main() -> anyhow::Result<()> {
         .with_graceful_shutdown(shutdown_signal())
         .await?;
 
-    tracing::info!("Aether server shut down cleanly");
+    tracing::info!("Rinoto server shut down cleanly");
     Ok(())
 }
 

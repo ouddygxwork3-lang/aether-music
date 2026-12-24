@@ -203,15 +203,15 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
       curY += 28;
     }
 
-    // Footer Aether Watermark
+    // Footer Rinoto Watermark
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
     ctx.fillRect(132, 1152, 816, 1.5);
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 32px "Plus Jakarta Sans Variable", sans-serif';
-    ctx.fillText('AETHER', 132, 1216);
+    ctx.fillText('RINOTO', 132, 1216);
     ctx.fillStyle = 'rgba(255,255,255,0.62)';
     ctx.font = '500 24px "Plus Jakarta Sans Variable", sans-serif';
-    ctx.fillText('Liquid Glass Music Player', 282, 1214);
+    ctx.fillText('Liquid Glass Hi-Fi · Pure Resonance', 292, 1214);
 
     ctx.restore();
   };
@@ -233,7 +233,7 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
       );
       if (!blob) throw new Error('PNG render failed');
       const safeName = `${track.artist}-${track.title}`.replace(/[^a-zA-Z0-9\u0E00-\u0E7F-_]+/g, '_');
-      await saveFile(blob, `Aether-Lyrics-${safeName.slice(0, 48)}.png`, 'player.downloadCard', (key, tone) =>
+      await saveFile(blob, `Rinoto-Lyrics-${safeName.slice(0, 48)}.png`, 'player.downloadCard', (key, tone) =>
         showToast(t(key), tone)
       );
     } catch {
@@ -289,7 +289,7 @@ export const LyricCardModal: React.FC<LyricCardModalProps> = ({
                   <span
                     className={`mt-0.5 w-5 h-5 rounded-full flex items-center justify-center shrink-0 ${
                       isPicked
-                        ? 'bg-[var(--accent)] text-white'
+                        ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                         : 'border border-[var(--text-muted)]'
                     }`}
                   >

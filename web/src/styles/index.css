@@ -3,7 +3,7 @@
 @import "@fontsource-variable/noto-sans-thai";
 
 /* ============================================================================
-   Aether Liquid Glass Design Tokens (§8.1 - §8.3)
+   Rinoto Liquid Glass Design Tokens (§8.1 - §8.3)
    ============================================================================ */
 
 :root,
@@ -28,8 +28,8 @@
   --glass-shadow: 0 18px 48px rgba(0, 0, 0, 0.58);
   --error: #ff453a;
 
-  --accent: #fa243c;
-  --accent-soft: rgba(250, 36, 60, 0.18);
+  --accent: #0ee0c2;
+  --accent-soft: rgba(14, 224, 194, 0.16);
   --on-accent: #ffffff;
 
   --radius-xs: 8px;
@@ -65,7 +65,9 @@
   --error: #ff3b30;
 }
 
-/* 8 Canonical Accent Presets (§8.2) */
+/* 9 Canonical Accent Presets (§8.2) */
+[data-accent="celadon"] { --accent: #0ee0c2; --accent-soft: rgba(14, 224, 194, 0.16); --on-accent: #061416; }
+[data-theme="light"][data-accent="celadon"] { --accent: #007d6b; --accent-soft: rgba(0, 125, 107, 0.14); --on-accent: #ffffff; }
 [data-accent="crimson"] { --accent: #fa243c; --accent-soft: rgba(250, 36, 60, 0.18); }
 [data-accent="amber"] { --accent: #ff9f0a; --accent-soft: rgba(255, 159, 10, 0.18); }
 [data-theme="light"][data-accent="amber"] { --accent: #ff9500; }

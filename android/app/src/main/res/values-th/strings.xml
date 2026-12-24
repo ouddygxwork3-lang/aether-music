@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="app_name">Rinoto</string>
+    <string name="splash_starting">กำลังเริ่มเอนจิน Rinoto…</string>
+    <string name="error_engine_title">ไม่สามารถเริ่ม Rinoto ได้</string>
     <string name="save_interrupted">บันทึกไฟล์ไม่สำเร็จ กรุณาลองใหม่</string>
 </resources>

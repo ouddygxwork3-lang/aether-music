@@ -166,7 +166,7 @@ export const EqualizerPanel: React.FC = () => {
               onClick={() => updateSettings({ eqMode: 'manual' }, true)}
               className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
                 settings.eqMode === 'manual'
-                  ? 'bg-[var(--accent)] text-white shadow'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow'
                   : 'text-[var(--text-secondary)]'
               }`}
             >
@@ -177,7 +177,7 @@ export const EqualizerPanel: React.FC = () => {
               onClick={() => updateSettings({ eqMode: 'tone' }, true)}
               className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
                 settings.eqMode === 'tone'
-                  ? 'bg-[var(--accent)] text-white shadow'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow'
                   : 'text-[var(--text-secondary)]'
               }`}
             >
@@ -466,7 +466,7 @@ export const EqualizerPanel: React.FC = () => {
                   onClick={() => setPlaybackRate(sp)}
                   className={`px-2 py-1 rounded-full text-[11px] font-bold transition-colors ${
                     playbackRate === sp
-                      ? 'bg-[var(--accent)] text-white'
+                      ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                       : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                   }`}
                 >
@@ -495,7 +495,7 @@ export const EqualizerPanel: React.FC = () => {
                   onClick={() => setSleepTimer(opt.mode)}
                   className={`px-2 py-1 rounded-full text-[11px] font-bold transition-colors ${
                     sleepTimerMode === opt.mode
-                      ? 'bg-[var(--accent)] text-white'
+                      ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                       : 'bg-[var(--bg-surface-2)] text-[var(--text-secondary)]'
                   }`}
                 >

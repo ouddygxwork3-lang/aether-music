@@ -247,30 +247,10 @@ struct Cluster {
 }
 
 fn default_palette() -> SwirlPalette {
-    let c0 = OkLch {
-        l: 0.34,
-        c: 0.14,
-        h: 0.32,
-    };
-    let c1 = OkLch {
-        l: 0.56,
-        c: 0.21,
-        h: 0.35,
-    };
-    let c2 = OkLch {
-        l: 0.42,
-        c: 0.15,
-        h: 5.20,
-    };
-    let c3 = OkLch {
-        l: 0.15,
-        c: 0.06,
-        h: 0.30,
-    };
-    let rgb0 = oklch_to_srgb(c0);
-    let rgb1 = oklch_to_srgb(c1);
-    let rgb2 = oklch_to_srgb(c2);
-    let rgb3 = oklch_to_srgb(c3);
+    let rgb0 = (11.0_f32 / 255.0, 44.0_f32 / 255.0, 45.0_f32 / 255.0); // #0B2C2D
+    let rgb1 = (14.0_f32 / 255.0, 224.0_f32 / 255.0, 194.0_f32 / 255.0); // #0EE0C2
+    let rgb2 = (255.0_f32 / 255.0, 200.0_f32 / 255.0, 87.0_f32 / 255.0); // #FFC857
+    let rgb3 = (6.0_f32 / 255.0, 20.0_f32 / 255.0, 22.0_f32 / 255.0); // #061416
 
     SwirlPalette {
         swirl_colors: [
@@ -283,18 +263,18 @@ fn default_palette() -> SwirlPalette {
             rgb0.0, rgb0.1, rgb0.2, rgb1.0, rgb1.1, rgb1.2, rgb2.0, rgb2.1, rgb2.2, rgb3.0,
             rgb3.1, rgb3.2,
         ],
-        accent_dark: "#FA243C".to_string(),
-        accent_light: "#D11830".to_string(),
-        background_dark: "#14090B".to_string(),
-        background_light: "#FAF5F6".to_string(),
-        wash_dark: "#2A1519".to_string(),
-        wash_light: "#EFE2E5".to_string(),
-        player_text_tint: "#F7DCE0".to_string(),
-        top_luminance: 0.12,
+        accent_dark: "#0EE0C2".to_string(),
+        accent_light: "#007D6B".to_string(),
+        background_dark: "#061416".to_string(),
+        background_light: "#F3FAF8".to_string(),
+        wash_dark: "#0B2426".to_string(),
+        wash_light: "#E0F2EE".to_string(),
+        player_text_tint: "#ECFFFC".to_string(),
+        top_luminance: 0.11,
         rim: RimColors {
-            top_left: "#E3B8BE".to_string(),
-            middle: "#D4A7C2".to_string(),
-            bottom_right: "#C59FA8".to_string(),
+            top_left: "#A8F5E8".to_string(),
+            middle: "#FFE3A8".to_string(),
+            bottom_right: "#7CD4C8".to_string(),
         },
     }
 }
@@ -891,5 +871,8 @@ mod tests {
         let pal = extract_swirl_palette(&[], 0, 0);
         assert_eq!(pal.swirl_colors.len(), 4);
         assert_eq!(pal.swirl_rgb.len(), 12);
+        assert_eq!(pal.swirl_colors, ["#0B2C2D", "#0EE0C2", "#FFC857", "#061416"]);
+        assert_eq!(pal.accent_dark, "#0EE0C2");
+        assert_eq!(pal.accent_light, "#007D6B");
     }
 }

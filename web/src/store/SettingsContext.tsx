@@ -10,7 +10,7 @@ const STORAGE_KEY = 'aether.settings.v1';
 
 export const DEFAULT_SETTINGS: AppSettings = {
   theme: 'dark',
-  accent: 'crimson',
+  accent: 'celadon',
   language: 'th',
   eqEnabled: false,
   eqMode: 'manual',
@@ -28,6 +28,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
 };
 
 export const ACCENT_PRESETS: Array<{ key: AccentKey; darkHex: string; lightHex: string }> = [
+  { key: 'celadon', darkHex: '#0EE0C2', lightHex: '#007D6B' },
   { key: 'crimson', darkHex: '#FA243C', lightHex: '#FA243C' },
   { key: 'amber', darkHex: '#FF9F0A', lightHex: '#FF9500' },
   { key: 'emerald', darkHex: '#30D158', lightHex: '#34C759' },
@@ -168,7 +169,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#000000' : '#FFFFFF');
+      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#061416' : '#FFFFFF');
     }
     setNativeSystemBarStyle(resolvedTheme === 'light');
   }, [resolvedTheme, settings.accent, settings.liquidGlass, settings.reduceMotion, settings.language]);

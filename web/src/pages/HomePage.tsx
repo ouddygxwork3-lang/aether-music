@@ -126,7 +126,7 @@ export const HomePage: React.FC = () => {
                     rounded="md"
                     className="w-full h-full shadow-md"
                   />
-                  <span className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-[var(--accent)] text-white flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
+                  <span className="absolute bottom-2 right-2 w-9 h-9 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shadow-lg opacity-0 group-hover:opacity-100 transition-opacity">
                     <Play className="w-4 h-4 fill-current ml-0.5" />
                   </span>
                 </div>
@@ -166,7 +166,7 @@ export const HomePage: React.FC = () => {
             <button
               type="button"
               onClick={() => void loadHome()}
-              className="px-5 py-2.5 rounded-full bg-[var(--accent)] text-white text-sm font-bold press-card"
+              className="px-5 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-sm font-bold press-card"
             >
               {t('common.retry')}
             </button>

@@ -71,7 +71,7 @@ class AetherJsBridge internal constructor(
             val artworkRaw = if (obj.isNull("artworkUrl")) null else obj.optString("artworkUrl", "").trim().ifEmpty { null }
             val metadata = NowPlayingMetadata(
                 videoId = obj.optString("videoId", "").take(64),
-                title = obj.optString("title", "Aether").take(256),
+                title = obj.optString("title", "Rinoto").take(256),
                 artist = obj.optString("artist", "").take(256),
                 album = obj.optString("album", "").take(256),
                 artworkUrl = artworkRaw?.take(2048),
@@ -190,7 +190,7 @@ class AetherJsBridge internal constructor(
         val header = when {
             cleanTitle.isNotEmpty() && cleanArtist.isNotEmpty() -> "$cleanTitle — $cleanArtist"
             cleanTitle.isNotEmpty() -> cleanTitle
-            else -> "Aether"
+            else -> "Rinoto"
         }
         val body = if (cleanUrl.isNotEmpty()) "$header\n$cleanUrl" else header
 

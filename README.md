@@ -1,6 +1,14 @@
-# Aether Music Player
+# Rinoto (ริโนโตะ)
 
-**Aether** (`app.aethermusic.player`) is a clean-room, open-source, cross-platform music streaming & local Hi-Fi audio player featuring a **Rust** streaming/DSP core, **WebAssembly** EQ-curve, spectrum & perceptual OKLCH palette engine, a **Liquid Glass** Web UI (Thai & English), and a **standalone signed Android APK** with an embedded Rust loopback server.
+<p align="center">
+  <img src="docs/assets/rinoto-banner.png" alt="Rinoto — Liquid Glass Hi-Fi. Pure Resonance." width="100%" />
+</p>
+
+> **Liquid Glass Hi-Fi. Pure Resonance.** · *เสียงใสระดับ Hi-Fi ดั่งแก้วกังวาน*
+
+**Rinoto** (formerly *Aether*, Android package `app.aethermusic.player`) is a clean-room, open-source, cross-platform music streaming & local Hi-Fi audio player featuring a **Rust** streaming/DSP core, **WebAssembly** EQ-curve, spectrum & perceptual OKLCH palette engine, a **Celadon Aurora** Liquid Glass Web UI (Thai & English), and a **standalone signed Android APK** with an embedded Rust loopback server.
+
+> **Upgrade & CLI Continuity:** The Android package ID (`app.aethermusic.player`), Rust workspace crates (`aether-*`), `aether-server` binary, `AETHER_*` environment variables, CI signing secrets (`AETHER_KEYSTORE_*`), and release APK artifact naming (`Aether-v<version>-arm64-v8a.apk`) are intentionally preserved so existing installs upgrade seamlessly in place and CI/CD pipelines remain uninterrupted.
 
 ---
 
@@ -11,7 +19,7 @@
 | **Audio & API Core** (`crates/aether-core`) | Rust, `reqwest` (`rustls` + `webpki-roots`), `rusqlite` (bundled WAL), `lofty` | InnerTube music discovery (`Home`, `Explore`, `Charts`, `Moods`, `Search`, `Browse`, `Radio`), resilient multi-tier audio stream waterfall (`IOS_PRODUCER` → `VISIONOS` → `ANDROID_VR` → `IOS` → `ANDROID` → `ANDROID_MUSIC` → `WEB_REMIX` → Piped/Invidious fallback) with full-track EOF probing & bounded chunked HTTP `206` Range proxy, SSRF-hardened `/api/artwork`, LRCLIB synced lyrics + batched translation, SQLite persistent library/playlists/replay, and local audio uploads (`MP3`/`FLAC`/`WAV`/`OGG`/`M4A`/`OPUS`). |
 | **DSP & Color Engine** (`crates/aether-dsp`, `crates/aether-wasm`) | Pure Rust → WebAssembly (`wasm-pack`) | In use during playback: the EQ response curve, auto-preamp, `realfft` spectrum analyzer, and deterministic OKLCH k-means++ swirl palette extraction. The audio itself is processed by Web Audio nodes (10 `BiquadFilterNode` bands from `32 Hz` to `16 kHz`, `StereoPannerNode` balance, `DynamicsCompressorNode` limiter) set to the same band frequencies and preamp. The Rust SVF equalizer and transition filters (`WasmEqualizer`, `WasmTransitionFilter`) are tested but not connected to the audio path yet. |
 | **HTTP Server** (`crates/aether-server`) | Axum 0.8 + Tokio | Serves `/api/*`, compiled SPA (`web/dist`), and the Android APK Distribution Hub (`/api/apk/info`, `/api/apk/download` with live SHA-256). Reused identically on Desktop & Android. |
-| **Web & PWA Frontend** (`web/`) | React 19, TypeScript, Vite 6, Tailwind v4, WebGL2 | True OLED Dark / Light / System themes, 8 accents, Liquid Glass surfaces, 100% open-source GLSL ES 3.00 WebGL2 fluid Artwork Swirl with TPDF dithering, dual-deck Automix crossfade, synced lyrics + shareable PNG cards, Replay stories, offline QR APK hub, and instant **ไทย (`th`) / English (`en`)** i18n. |
+| **Web & PWA Frontend** (`web/`) | React 19, TypeScript, Vite 6, Tailwind v4, WebGL2 | True OLED Dark / Light / System themes, 9 accents (default **Celadon Aurora**), Liquid Glass surfaces, 100% open-source GLSL ES 3.00 WebGL2 fluid Artwork Swirl with TPDF dithering, dual-deck Automix crossfade, synced lyrics + shareable PNG cards, Replay stories, offline QR APK hub, and instant **ไทย (`th`) / English (`en`)** i18n. |
 | **Android Standalone App** (`crates/aether-android-ffi`, `android/`) | Rust JNI (`libaether_android.so`) + Kotlin WebView + Foreground `MediaSession` | Runs the exact same Rust Axum engine locally on `127.0.0.1:0` (zero external server required), with lock-screen, notification and headset controls, background playback, backup files saved through the system picker, and optional Remote Server URL override. |
 
 ---
@@ -20,15 +28,15 @@
 
 You need Android 8.0 or newer on a 64-bit ARM phone (`arm64-v8a`), which covers most phones. No server is needed: the app runs its own.
 
-1. On the phone, open the [latest release](https://github.com/ouddygxwork3-lang/aether-music/releases/latest) and download `Aether-v<version>-arm64-v8a.apk`.
+1. On the phone, open the [latest release](https://github.com/ouddygxwork3-lang/aether-music/releases/latest) and download `Aether-v<version>-arm64-v8a.apk` (the Rinoto APK keeps the legacy filename & `app.aethermusic.player` package ID for smooth in-place upgrades).
 2. Open the file. If Android asks, allow your browser or file manager to install apps.
-3. Open Aether and tap **Allow** if Android asks about notifications.
+3. Open **Rinoto** and tap **Allow** if Android asks about notifications.
 
-If you already have Aether, read [Updating to v1.0.2 on Android](#updating-to-v102-on-android) first.
+If you already have an earlier Aether / Rinoto install, read [Updating to v1.0.2 on Android](#updating-to-v102-on-android) first.
 
 ### Backing up and restoring
 
-From v1.0.2 on, **Export Full Backup JSON** in **Settings** saves a file where you choose, and **Restore Backup JSON** reads it back.
+From v1.0.2 on, **Export Full Backup JSON** in **Settings** saves a file where you choose, and **Restore Backup JSON** reads it back (supporting both Rinoto backups and legacy Aether backup JSON files).
 
 - **In the backup:** settings, likes and playlists.
 - **Not in the backup:** uploaded audio files, listening history and the translation API key. Clearing the app's data or uninstalling it deletes these for good.
@@ -41,8 +49,8 @@ From v1.0.2 on, **Export Full Backup JSON** in **Settings** saves a file where y
 
 1. In the app, open **Settings** and note the **Endpoint** (`127.0.0.1:<port>`). Leave the app open in the background.
 2. Open `http://127.0.0.1:<port>/settings` in Chrome on the same phone, tap **Export Full Backup JSON** and check that the file is in Downloads.
-3. Uninstall v1.0.1 and install v1.0.2.
-4. In the new app, open **Settings**, tap **Restore Backup JSON** and pick the file.
+3. Uninstall v1.0.1 and install the new release.
+4. In **Rinoto**, open **Settings**, tap **Restore Backup JSON** and pick the file.
 
 This is needed once: later versions install over v1.0.2.
 

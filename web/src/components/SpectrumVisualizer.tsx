@@ -58,7 +58,7 @@ export const SpectrumVisualizer: React.FC<SpectrumVisualizerProps> = ({
       const cssAccent =
         accentColor ||
         getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() ||
-        '#FA243C';
+        '#0EE0C2';
 
       const gap = 3;
       const barW = Math.max(2, (w - gap * (bars - 1)) / bars);
