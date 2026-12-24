@@ -1,7 +1,8 @@
-# Aether Music Player — Architecture Specification & Contract
+# Rinoto Music Player — Architecture Specification & Contract
 
 > **Document Status:** Authoritative Integration Contract (Phase 1 Output → Phase 2 Implementation Baseline)
-> **Application Identity:** **Aether** (`app.aethermusic.player`)
+> **Application Identity:** **Rinoto**, called *Aether* until v1.1.0 (`app.aethermusic.player`)
+> **Kept from the old name, so that updates and existing data keep working:** the application ID, the `aether-*` crates and `aether-server` binary, `AETHER_*` variables, `window.AetherNative` and `__aether*`, `aether.db`, the `aether.settings.v1` storage key, the playlist export format, and the `Aether-v<version>-arm64-v8a.apk` file name.
 > **Target Consumers:** `rust-dsp-wasm`, `rust-core-server`, `web-ui`, `android-apk`
 
 ---
@@ -9,7 +10,7 @@
 ## Table of Contents
 
 1. [Design Decisions & Reference Facts](#1-design-decisions--reference-facts)
-2. [Aether Clean-Room System Architecture & Cargo Workspace Layout](#2-aether-clean-room-system-architecture--cargo-workspace-layout)
+2. [Rinoto Clean-Room System Architecture & Cargo Workspace Layout](#2-rinoto-clean-room-system-architecture--cargo-workspace-layout)
 3. [InnerTube Protocol, Parser Rules & Resilient Audio Stream Resolution](#3-innertube-protocol-parser-rules--resilient-audio-stream-resolution)
 4. [REST API Contract (`aether-server` ↔ `web-ui` / `android-apk`)](#4-rest-api-contract-aether-server--web-ui--android-apk)
 5. [Rust DSP & `aether-wasm` Exported JS/TS API Contract](#5-rust-dsp--aether-wasm-exported-jsts-api-contract)
@@ -25,9 +26,9 @@
 
 ### 1.1 UI & Visual Decisions
 
-| Area | Aether Decision |
+| Area | Rinoto Decision |
 |---|---|
-| **Color System & Accent** | Pure OLED dark (`#000000`) + crisp light (`#FFFFFF`) surface hierarchy with **8 curated accents** (`crimson`, `amber`, `emerald`, `cyan`, `azure`, `indigo`, `violet`, `rose`) exposed as CSS custom properties and persisted in `/api/settings` (§8.1, §8.2). |
+| **Color System & Accent** | Pure OLED dark (`#000000`) + crisp light (`#FFFFFF`) surface hierarchy with **9 curated accents** (`celadon` by default, `crimson`, `amber`, `emerald`, `cyan`, `azure`, `indigo`, `violet`, `rose`) exposed as CSS custom properties and persisted in `/api/settings` (§8.1, §8.2). |
 | **Typography & Shapes** | Continuous squircle radii (`8/12/16/20/28px`, full pills `9999px`) and **100% open-source** typography (`Plus Jakarta Sans` / `Inter` + `Noto Sans Thai` + system fallback) (§8.3). |
 | **Liquid Glass & Rim** | Native CSS: `backdrop-filter` blur + saturation, top/bottom specular inset borders, `0.5px` contact hairline, adaptive light/dark glass bodies, and full `reduceMotion` / solid fallback mode (§8.1). |
 | **Floating Nav & MiniPlayer** | Floating Liquid Glass bottom pill nav (mobile) + glass sidebar (desktop `>= 1024px`) + floating MiniPlayer pill with horizontal swipe-to-skip (`72px` threshold, `tanh` rubber-band squish), spring-press micro-interactions, and a smooth expand transition into full-screen Now Playing. |
@@ -41,7 +42,7 @@
   - Unbounded `GET` to `googlevideo.com` is throttled to ~15.5 kB/s; bounded `Range` requests run at line rate (~5.7 MB/s). Every upstream read is therefore a bounded chunk (§3.3).
   - Chunk caps: `512 KiB` (`524_288 B`) for `c=ANDROID_VR` or `c=TVHTML5_SIMPLY*`; `1 MiB` (`1_048_576 B`) for all other `googlevideo.com` clients.
   - A media request MUST replay the exact `User-Agent` (and `Origin`/`Referer` only for browser clients) matching the `c=`/`cver=` query parameter baked into the `googlevideo.com` URL.
-- **Resilience:** YouTube's gradual rollout of SABR-only and PO-Token-gated progressive clients means a resolver that relies on a single client will intermittently return HTTP 403 / `LOGIN_REQUIRED`. Aether MUST layer several InnerTube clients with a **Piped / Invidious public API fallback** pool and strict per-client probe + chunked proxy streaming.
+- **Resilience:** YouTube's gradual rollout of SABR-only and PO-Token-gated progressive clients means a resolver that relies on a single client will intermittently return HTTP 403 / `LOGIN_REQUIRED`. Rinoto MUST layer several InnerTube clients with a **Piped / Invidious public API fallback** pool and strict per-client probe + chunked proxy streaming.
 - **Lyrics (LRCLIB):** `GET https://lrclib.net/api/get?track_name=&artist_name=&duration=` (exact seconds) → fallback `GET https://lrclib.net/api/search?track_name=&artist_name=` selecting the closest `duration` with non-blank `syncedLyrics` → broad `q=<title> <artist>` search. Noise tags are stripped from the title and artist before the query.
 - **Translation:** Google Translate free batch endpoint `POST https://translate.googleapis.com/translate_a/single` form-encoded (`client` fallback sequence `gtx` → `dict-chrome-ex` → `webapp`, `dt=t`), batching lines up to `3500` chars separated by private-use markers (`\uE000` + 4-digit line index + `\uE001`), falling back to a newline split if the markers do not survive.
 
@@ -63,13 +64,13 @@
 
 ---
 
-## 2. Aether Clean-Room System Architecture & Cargo Workspace Layout
+## 2. Rinoto Clean-Room System Architecture & Cargo Workspace Layout
 
 ### 2.1 High-Level Architecture
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────┐
-│                       Aether Web UI (web/)                                 │
+│                       Rinoto Web UI (web/)                                 │
 │  React 19 + TypeScript + Vite + Tailwind v4 + WebGL2 Swirl + Audio Engine  │
 │  ┌──────────────────────────────┐  ┌─────────────────────────────────────┐ │
 │  │ aether-wasm (Rust -> WASM)   │  │ Window Bridge (Android Mode Only)   │ │
@@ -83,7 +84,7 @@
 ┌─────────────────────────────────────────┐ ┌───────────────────────────────┐
 │   aether-server (Axum HTTP Backend)     │ │ Android Shell (android/)      │
 │   Desktop: 127.0.0.1:8787 (or --bind)   │ │ • MainActivity + WebView      │
-│   Android: 127.0.0.1:<ephemeral> via    │ │ • AetherMediaService (FGS +   │
+│   Android: 127.0.0.1:<ephemeral> via    │ │ • PlaybackService (FGS +      │
 │            libaether_android.so (JNI)   │ │   MediaSession + Notification)│
 │   • Serves compiled web/dist SPA        │ │ • NativeBridge.startServer()  │
 │   • Serves /api/* & /api/apk/download   │ │ • Optional Remote Server URL  │
@@ -187,10 +188,14 @@ aether/
             ├── assets/web/            # Copied from web/dist at APK build time
             ├── jniLibs/arm64-v8a/libaether_android.so
             └── java/app/aethermusic/player/
-                ├── NativeBridge.kt
-                ├── MainActivity.kt
-                ├── AetherJsBridge.kt
-                └── AetherMediaService.kt
+                ├── NativeBridge.kt        # JNI declarations (§7.2)
+                ├── MainActivity.kt        # WebView host, file pickers
+                ├── AetherWebView.kt
+                ├── AetherJsBridge.kt      # window.AetherNative (§7.3)
+                ├── DocumentFiles.kt       # Saving and opening files through the system picker
+                ├── PlaybackModels.kt
+                ├── PlaybackService.kt     # Foreground service + MediaSession
+                └── ServerPrefs.kt         # Remote Server URL
 ```
 
 ### 2.3 Root `Cargo.toml` & Cross-Platform Dependency Rules
@@ -207,7 +212,7 @@ members = [
 ]
 
 [workspace.package]
-version = "1.0.0"
+version = "1.1.0"
 edition = "2021"
 license = "MIT"
 ```
@@ -417,7 +422,7 @@ export interface MoodCategory {
   title: string;
   browseId: string;
   params: string | null;
-  colorHex: string;          // e.g. "#FA243C" (derived from leftStripeColor or curated fallback)
+  colorHex: string;          // e.g. "#0EE0C2" (derived from leftStripeColor or curated fallback)
   thumbnailUrl: string | null;
 }
 
@@ -433,7 +438,7 @@ export interface MoodSection {
 
 | Method & Path | Query / Body Params | Exact JSON Response (`200 OK`) |
 |---|---|---|
-| `GET /api/health` | — | `{ "status": "ok", "app": "aether", "version": "1.0.0", "uptimeSeconds": 124, "platform": "desktop" \| "android", "capabilities": { "innertube": true, "pipedFallback": true, "localAudio": true, "apkHub": true } }` |
+| `GET /api/health` | — | `{ "status": "ok", "app": "aether", "version": "1.1.0", "uptimeSeconds": 124, "platform": "desktop" \| "android", "capabilities": { "innertube": true, "pipedFallback": true, "localAudio": true, "apkHub": true } }` |
 | `POST /api/auth/login` | `{ "password": string }` | `{ "ok": true }` + `Set-Cookie: aether_session=…; Path=/; HttpOnly; SameSite=Strict; Max-Age=2592000`; wrong password → `401 UNAUTHORIZED`. When `AETHER_PASSWORD` is set, every other `/api/*` path except `/api/health`, `/api/apk/info` and `/api/apk/download` needs this cookie. |
 | `GET /api/home` | `continuation?: string`, `lang?: "th" \| "en"` | `{ "shelves": Shelf[], "continuation": string \| null }` |
 | `GET /api/explore` | `country?: string` (default `"TH"`) | `{ "editorial": Shelf \| null, "shelves": Shelf[], "moods": MoodCategory[] }` |
@@ -474,7 +479,7 @@ export interface MoodSection {
 | `DELETE /api/library/playlists/:id/tracks/:entryId` | Path param matches `entryId` (or falls back to `videoId`) | `200 OK`: `{ "playlist": PlaylistDetail }` |
 | `PUT /api/library/playlists/:id/tracks/reorder` | JSON Body: `{ "orderedEntryIds": string[] }` | `200 OK`: `{ "playlist": PlaylistDetail }` |
 | `GET /api/library/playlists/:id/export` | `format?: "json" \| "m3u8"` (default `"json"`) | `format=json`: `application/json` (`Content-Disposition: attachment; filename="<safe>.aether.json"`), `{ "format": "aether-playlist-v1", "exportedAt": string, "name": string, "description": string, "tracks": Track[] }`.<br>`format=m3u8`: `audio/x-mpegurl; charset=utf-8` (`#EXTM3U`, `#PLAYLIST:<name>`, `#EXTINF:<secs>,<artist> - <title>`, `aether://track/<videoId>`). |
-| `POST /api/library/playlists/import` | JSON Body: `{ "format": "json" \| "m3u8", "name"?: string, "content": string }` (or direct `aether-playlist-v1` JSON object) | `201 Created`: `{ "playlist": PlaylistDetail, "importedCount": number, "skippedCount": number }` |
+| `POST /api/library/playlists/import` | JSON Body: `{ "format": "json" \| "m3u8", "name"?: string, "content": string }` (or direct `aether-playlist-v1` JSON object). M3U8 lines may use `aether://track/<videoId>` or `rinoto://track/<videoId>`. | `201 Created`: `{ "playlist": PlaylistDetail, "importedCount": number, "skippedCount": number }` |
 | `GET /api/library/history` | `limit?: number` (default `100`, max `500`) | `200 OK`: `{ "entries": [{ "id": number, "playedAt": string, "playedMs": number, "track": Track }] }` |
 | `POST /api/library/history` | JSON Body: `{ "track": Track, "playedMs": number }` | `201 Created`: `{ "id": number, "playedAt": string }` |
 | `DELETE /api/library/history/:id` | — | `200 OK`: `{ "deleted": true }` |
@@ -498,13 +503,13 @@ export interface MoodSection {
 | `GET /api/settings` | — | `200 OK`: `AppSettings` JSON (exact schema below). |
 | `PUT /api/settings` | Partial or full `AppSettings` JSON (validated & clamped server-side) | `200 OK`: updated `AppSettings` JSON. |
 | `GET /api/apk/info` | — | `200 OK`: `{ "available": boolean, "version": string, "versionCode": number, "fileName": string \| null, "sizeBytes": number \| null, "sha256": string \| null, "builtAt": string \| null, "minSdk": 26, "targetSdk": 35, "abis": ["arm64-v8a"], "downloadUrl": "/api/apk/download" }` |
-| `GET /api/apk/download` | — | `200 OK` binary stream (`Content-Type: application/vnd.android.package-archive`, `Content-Disposition: attachment; filename="Aether-v1.0.0-arm64-v8a.apk"`, `Content-Length`, `X-Content-Type-Options: nosniff`) or `404 NOT_FOUND` JSON if no APK is present in `apk_dir`. |
+| `GET /api/apk/download` | — | `200 OK` binary stream (`Content-Type: application/vnd.android.package-archive`, `Content-Disposition: attachment; filename="Aether-v<version>-arm64-v8a.apk"`, `Content-Length`, `X-Content-Type-Options: nosniff`) or `404 NOT_FOUND` JSON if no APK is present in `apk_dir`. |
 
 **Exact `AppSettings` JSON Schema & Defaults:**
 ```json
 {
   "theme": "dark",
-  "accent": "crimson",
+  "accent": "celadon",
   "language": "th",
   "eqEnabled": false,
   "eqMode": "manual",
@@ -523,7 +528,7 @@ export interface MoodSection {
 ```
 Validation rules:
 - `theme`: `"dark" | "light" | "system"`
-- `accent`: `"crimson" | "amber" | "emerald" | "cyan" | "azure" | "indigo" | "violet" | "rose"`
+- `accent`: `"celadon" | "crimson" | "amber" | "emerald" | "cyan" | "azure" | "indigo" | "violet" | "rose"`
 - `language`: `"th" | "en"`
 - `eqMode`: `"manual" | "tone"`
 - `eqBands`: exactly 10 floats, each clamped to `[-12.0, 12.0]`
@@ -547,7 +552,7 @@ Enable `PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;`. Core tables store
 
 ## 5. Rust DSP & `aether-wasm` Exported JS/TS API Contract
 
-### 5.1 Aether 10-Band Parametric SVF Layout (`crates/aether-dsp`)
+### 5.1 Rinoto 10-Band Parametric SVF Layout (`crates/aether-dsp`)
 
 A full **10-band audiophile graphic EQ** built on trapezoidal Cytomic SVF math, 64-frame parameter gliding, auto-preamp makeup, and a 100ms release peak limiter (§1.3):
 
@@ -718,6 +723,7 @@ A **100% clean-room open-source** pipeline combining Rust/WASM OKLCH color scien
    - `washDark` / `washLight`: bottom 18% band mean in OKLCH clamped to `L ∈ [0.20, 0.30]` (dark) / `[0.84, 0.92]` (light).
    - `rim`: 28% corner averages (`topLeft`, `bottomRight`, average of `topRight`+`bottomLeft` as `middle`), lifted to `L ∈ [0.74, 0.90]`.
    - `accentDark` / `accentLight`: `c1` adjusted in OKLCH lightness until WCAG contrast ratio `>= 4.5:1` against `#0D0D0F` / `#FFFFFF`.
+6. **No Artwork Pixels:** fall back to the Celadon Aurora palette `#0B2C2D`, `#0EE0C2`, `#FFC857`, `#061416`.
 
 ### 6.2 Clean-Room WebGL2 Fluid Swirl Fragment Shader (`web/src/visual/SwirlBackdrop.tsx`)
 
@@ -748,9 +754,8 @@ A **100% clean-room open-source** pipeline combining Rust/WASM OKLCH color scien
 - **Application ID / Package:** `app.aethermusic.player`
 - **`minSdk`:** `26` (Android 8.0), **`targetSdk`:** `35` (Android 15), **`compileSdk`:** `35`
 - **ABI:** `arm64-v8a` (bundling `jniLibs/arm64-v8a/libaether_android.so`)
-- **Required Permissions (Minimal):**
+- **Required Permissions (exactly these 5):**
   - `android.permission.INTERNET`
-  - `android.permission.ACCESS_NETWORK_STATE`
   - `android.permission.FOREGROUND_SERVICE`
   - `android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK`
   - `android.permission.POST_NOTIFICATIONS` (Android 13+ runtime optional for media notification)
@@ -904,23 +909,26 @@ declare global {
 | `--text-muted` | `#636366` | `#8E8E93` | Timestamps, placeholders |
 | `--border-subtle` | `rgba(255, 255, 255, 0.09)` | `rgba(0, 0, 0, 0.08)` | Hairline dividers |
 | `--glass-bg` | `rgba(24, 24, 28, 0.56)` | `rgba(248, 248, 250, 0.72)` | Liquid Glass translucent body |
-| `--glass-bg-elevated` | `rgba(38, 38, 44, 0.64)` | `rgba(255, 255, 255, 0.82)` | Floating pills, MiniPlayer, modals |
-| `--glass-blur` | `24px` | `24px` | `backdrop-filter` blur radius |
-| `--glass-saturate` | `150%` | `190%` | `backdrop-filter` vibrancy boost |
-| `--glass-rim-top` | `rgba(255, 255, 255, 0.24)` | `rgba(255, 255, 255, 0.85)` | Top specular rim inset |
-| `--glass-rim-bottom` | `rgba(255, 255, 255, 0.08)` | `rgba(255, 255, 255, 0.40)` | Bottom bounce rim inset |
-| `--glass-contact` | `rgba(0, 0, 0, 0.45)` | `rgba(0, 0, 0, 0.14)` | Outer `0.5px` contact hairline |
-| `--glass-pill-active` | `rgba(255, 255, 255, 0.18)` | `rgba(255, 255, 255, 0.78)` | Selected tab glass pill indicator |
+| `--glass-bg-elevated` | `rgba(38, 38, 44, 0.68)` | `rgba(255, 255, 255, 0.84)` | Floating pills, MiniPlayer, modals |
+| `--glass-blur` | `28px` | `28px` | `backdrop-filter` blur radius |
+| `--glass-saturate` | `185%` | `195%` | `backdrop-filter` vibrancy boost |
+| `--glass-rim-top` | `rgba(255, 255, 255, 0.24)` | `rgba(255, 255, 255, 0.88)` | Top specular rim inset |
+| `--glass-rim-bottom` | `rgba(255, 255, 255, 0.08)` | `rgba(255, 255, 255, 0.44)` | Bottom bounce rim inset |
+| `--glass-contact` | `rgba(0, 0, 0, 0.45)` | `rgba(0, 0, 0, 0.12)` | Outer `0.5px` contact hairline |
+| `--glass-pill-active` | `rgba(255, 255, 255, 0.18)` | `rgba(0, 0, 0, 0.08)` | Selected tab glass pill indicator |
 | `--error` | `#FF453A` | `#FF3B30` | Destructive / error states |
 
-### 8.2 Eight Accent Presets
+### 8.2 Nine Accent Presets
+
+`--on-accent` is the color of text and icons on an `--accent` fill. It MUST reach at least 3:1 against `--accent` in both themes (`web/src/styles/accents.test.ts`), so the bright accents use dark text.
 
 | Accent Key | Label (EN / TH) | Dark Hex (`--accent`) | Light Hex (`--accent`) | On-Accent (`--on-accent`) |
 |---|---|---|---|---|
-| `crimson` | Crimson / แดงทับทิม *(default)* | `#FA243C` | `#FA243C` | `#FFFFFF` |
-| `amber` | Amber / อำพัน | `#FF9F0A` | `#FF9500` | `#FFFFFF` |
-| `emerald` | Emerald / มรกต | `#30D158` | `#34C759` | `#FFFFFF` |
-| `cyan` | Cyan / ฟ้าคราม | `#40C8E0` | `#30B0C7` | `#FFFFFF` |
+| `celadon` | Celadon / ศิลาดล *(default)* | `#0EE0C2` | `#007D6B` | `#061416` dark, `#FFFFFF` light |
+| `crimson` | Crimson / แดงทับทิม | `#FA243C` | `#FA243C` | `#FFFFFF` |
+| `amber` | Amber / อำพัน | `#FF9F0A` | `#FF9500` | `#061416` |
+| `emerald` | Emerald / มรกต | `#30D158` | `#34C759` | `#061416` |
+| `cyan` | Cyan / ฟ้าคราม | `#40C8E0` | `#30B0C7` | `#061416` |
 | `azure` | Azure / น้ำเงินสด | `#0A84FF` | `#007AFF` | `#FFFFFF` |
 | `indigo` | Indigo / ครามเข้ม | `#5E5CE6` | `#5856D6` | `#FFFFFF` |
 | `violet` | Violet / ม่วงอเมทิสต์ | `#BF5AF2` | `#AF52DE` | `#FFFFFF` |
@@ -949,7 +957,7 @@ declare global {
 | `/local` | Sub-page | Drag-and-drop & file-picker local audio uploader (MP3/FLAC/WAV/OGG/M4A) with metadata/art preview, playback, delete |
 | `/equalizer` | Sub-page | 10-Band interactive SVF Equalizer with real-time `aether-wasm` frequency-response curve canvas, 12 presets, Dynamic Tone Pad mode, stereo balance, live FFT visualizer |
 | `/replay` | Sub-page | Listening stats & animated Replay story cards (`totalListeningMs`, top tracks, top artists, streak, monthly chart) |
-| `/settings` | Sub-page | Theme, 8 Accents, Language (`th`/`en`), Audio Quality, Crossfade (`0–12s`), Liquid Glass & Reduce Motion toggles, Lyrics Translation language, Android Remote Server override (when in Android shell) |
+| `/settings` | Sub-page | Theme, 9 Accents, Language (`th`/`en`), Audio Quality, Crossfade (`0–12s`), Liquid Glass & Reduce Motion toggles, Lyrics Translation language, library backup (exports `rinoto-backup-v1`, restores that and `aether-backup-v1`), Android Remote Server override (when in Android shell) |
 | `/download` | **Download APK Hub** | Dedicated Android APK distribution page reading `GET /api/apk/info`: version, size, SHA-256 checksum, one-click `GET /api/apk/download`, QR code for phone sideloading, step-by-step EN/TH install guide, and architectural overview |
 
 ### 8.5 Thai (`th`) & English (`en`) i18n Key Contract
@@ -1025,7 +1033,7 @@ All UI strings MUST use these canonical keys (`web/src/i18n/en.ts` & `web/src/i1
 | `settings.quality` | Streaming Quality | คุณภาพเสียง |
 | `settings.crossfade` | Crossfade | เฟดข้ามเพลง |
 | `settings.remoteServer` | Remote Server URL | เซิร์ฟเวอร์ระยะไกล |
-| `download.title` | Get Aether for Android | ดาวน์โหลด Aether สำหรับ Android |
+| `download.title` | Get Rinoto for Android | ดาวน์โหลด Rinoto สำหรับ Android |
 | `download.button` | Download APK | ดาวน์โหลดไฟล์ APK |
 | `download.unavailable` | APK build not found yet | ยังไม่พบไฟล์ APK ที่สร้างไว้ |
 | `download.sha256` | SHA-256 Checksum | ค่าตรวจสอบ SHA-256 |
@@ -1039,9 +1047,9 @@ All UI strings MUST use these canonical keys (`web/src/i18n/en.ts` & `web/src/i1
 
 ## 9. Security, Privacy & Clean-Room Hardening Checklist
 
-Every risk below is explicitly eliminated in Aether:
+Every risk below is explicitly eliminated in Rinoto:
 
-| # | Risk | Aether Rule & Verification | Owner |
+| # | Risk | Rinoto Rule & Verification | Owner |
 |---|---|---|---|
 | 1 | **Presence telemetry** | **Zero telemetry / zero analytics / zero presence pings.** No background heartbeats or install UUIDs transmitted anywhere. | All |
 | 2 | **Forced update lockout & `REQUEST_INSTALL_PACKAGES`** | **No auto-updater, no lockout timer, no `REQUEST_INSTALL_PACKAGES`.** Users manually download updates from `/download` whenever they choose. | `android-apk`, `web-ui` |
@@ -1066,4 +1074,4 @@ To guarantee zero integration friction across parallel Phase 2 workers:
 | `rust-core-server` → `web-ui` | Exact REST routes & `camelCase` JSON shapes in §4.3; serves static `web/dist` with SPA fallback (`index.html` for non-`/api/*` GETs). | `cargo test -p aether-core -p aether-server` passes (SSRF, path-traversal, SQLite CRUD, LRC parser, playlist M3U8/JSON roundtrip) + live smoke test on `/api/health`, `/api/settings`, `/api/library/*`, `/api/artwork` SSRF rejection. |
 | `rust-core-server` → `android-apk` | `crates/aether-android-ffi` cross-compiled to `android/app/src/main/jniLibs/arm64-v8a/libaether_android.so` exporting exact JNI symbols in §7.2 (`app.aethermusic.player.NativeBridge`). | `cargo build -p aether-android-ffi --target aarch64-linux-android --release` succeeds + `nm`/`llvm-nm` confirms `Java_app_aethermusic_player_NativeBridge_startServer`. |
 | `web-ui` → `android-apk` | Compiled static bundle `web/dist/` copied into `android/app/src/main/assets/web/`; calls `window.AetherNative` (§7.3) only when defined and registers `window.__aetherMediaAction`. | `npm run build` succeeds with zero TypeScript errors + `web/dist/index.html` runs cleanly both on desktop `http://127.0.0.1:8787` and Android loopback WebView. |
-| `android-apk` → `rust-core-server` & `web-ui` | Signed APK placed in configured `--apk-dir` (default `./dist/apk/Aether-v1.0.0-arm64-v8a.apk`) so `GET /api/apk/info` returns `available: true` with real SHA-256 and `/download` serves the real installable APK. | `gradle assembleRelease` (or debug-signed release APK) passes + `/api/apk/info` & `/api/apk/download` return exact matching SHA-256 and valid ZIP/APK magic bytes. |
+| `android-apk` → `rust-core-server` & `web-ui` | Signed APK placed in configured `--apk-dir` (default `./dist/apk/Aether-v<version>-arm64-v8a.apk`) so `GET /api/apk/info` returns `available: true` with real SHA-256 and `/download` serves the real installable APK. | `gradle assembleRelease` (or debug-signed release APK) passes + `/api/apk/info` & `/api/apk/download` return exact matching SHA-256 and valid ZIP/APK magic bytes. |
