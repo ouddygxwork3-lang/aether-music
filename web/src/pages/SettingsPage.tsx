@@ -205,15 +205,7 @@ export const SettingsPage: React.FC = () => {
                     className="w-8 h-8 rounded-full flex items-center justify-center shadow-md"
                     style={{ backgroundColor: hex }}
                   >
-                    {active && (
-                      <Check
-                        className={`w-4 h-4 ${
-                          preset.key === 'celadon' && resolvedTheme === 'dark'
-                            ? 'text-[#061416]'
-                            : 'text-white'
-                        }`}
-                      />
-                    )}
+                    {active && <Check className="w-4 h-4 text-[var(--on-accent)]" />}
                   </span>
                   <span className="text-[11px] font-semibold truncate w-full text-center">
                     {t(`accent.${preset.key}`)}
