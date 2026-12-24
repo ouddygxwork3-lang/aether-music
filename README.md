@@ -151,9 +151,10 @@ docker run -d --name aether -p 8765:8765 -v aether_data:/data -e AETHER_PASSWORD
 - **New `Celadon Aurora` default theme (`celadon` / `ศิลาดล`):** Luminous Aqua-Jade (`#0EE0C2` dark / `#007D6B` light) and Sunlit Champagne Gold (`#FFC857`) on Abyssal Petrol (`#061416`), with full WCAG contrast (`--on-accent`) across all accent buttons and updated default OKLCH Swirl palette. All 8 legacy accent presets remain available in Settings.
 - **4-Tier Hybrid Logo Kit:** New **Rinoto-chan** Chibi Mascot icons across Web Sidebar/Header, PWA (`any` + `maskable`), Apple Touch (`180×180`), and Android Adaptive launcher layers (`mipmap-mdpi`..`xxxhdpi`), paired with the crisp **Liquid Glass Bell-Note Emblem** for micro favicons (`16/32/48px`, `favicon.ico`) and Android 13–16 Material You `<monochrome>` themed icons.
 
-**Compatibility**
+**Compatibility & Release**
 - **Seamless upgrade from Aether v1.0.2:** Android keeps the same package ID (`app.aethermusic.player`) and permanent signing certificate so v1.1.0 installs right over v1.0.2 with zero data loss.
 - **Backward-compatible backups & imports:** Restores both `rinoto-backup-v1` and legacy `aether-backup-v1` JSON backups, accepts `rinoto://track/` and `aether://track/` M3U URIs, and preserves all `AETHER_*` server environment variables.
+- **Full Rebrand & Release Record:** See [`docs/RINOTO_V1.1.0_SUMMARY.md`](docs/RINOTO_V1.1.0_SUMMARY.md) for the complete brand design tokens, 4-tier logo QA metrics, modified-file breakdown, CI runs, and verified [GitHub Release `v1.1.0`](https://github.com/ouddygxwork3-lang/aether-music/releases/tag/v1.1.0) APK checksum.
 
 ### v1.0.2 (versionCode 10002) — Working Media Buttons, Real Backups & LAN Password
 
