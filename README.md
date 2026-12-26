@@ -144,6 +144,27 @@ docker run -d --name aether -p 8765:8765 -v aether_data:/data -e AETHER_PASSWORD
 
 ## Changelog
 
+### v1.1.2 (versionCode 10102) — Honest Replay & Settings That Stay
+
+**Playback**
+- **Replay counts the time you really listened.** Before, any song played for 12 seconds counted at its full length. Plays from older versions keep the time they were saved with.
+- **The playback speed and the limiter switch are remembered** after a restart, and the speed no longer goes back to 1x at every new song.
+- **The quality badge shows the right song after a crossfade.**
+- **Radio no longer lists a song twice**, once as audio and once as its music video.
+- With shuffle on, the end of a song no longer looks up a new random song four times a second.
+
+**Search & Library**
+- **Recent searches survive a restart** of the Android app.
+- Search has a **Load more** button, and a single song can be removed from the history through its menu.
+- Replay shows the hour of the day you listen most.
+- The file pickers offer `.opus` files, which the server already accepted.
+- A cover that failed to load no longer leaves the next song without one.
+
+**Android**
+- **A remote server address must start with `https://`.** Android always blocked `http://` addresses outside the phone, but the app saved them anyway. One saved before is ignored, and the app uses its own engine.
+- The notification loads covers only from your own server and the same hosts that the server allows.
+- **Updating:** install over v1.0.0 or v1.0.2 to v1.1.1; nothing is lost. From v1.0.1, follow [Updating to v1.0.2 on Android](#updating-to-v102-on-android) first.
+
 ### v1.1.1 (versionCode 10101) — Readable Buttons on Bright Accents
 
 - **Button text on the amber, emerald and cyan accents is now dark instead of white.** White had a contrast of only about 2:1 there; it is now at least 7:1 in the dark and light themes. The other accents look the same as before.
