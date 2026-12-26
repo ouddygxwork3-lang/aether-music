@@ -296,6 +296,11 @@ export const api = {
       method: 'POST',
       body: JSON.stringify({ track, playedMs: Math.round(playedMs) }),
     }),
+  updateHistoryEntry: (id: number, playedMs: number) =>
+    request<{ updated: true }>(`/api/library/history/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ playedMs }),
+    }),
   deleteHistoryEntry: (id: number) =>
     request<{ deleted: true }>(`/api/library/history/${id}`, { method: 'DELETE' }),
   clearHistory: () => request<{ cleared: true }>('/api/library/history', { method: 'DELETE' }),

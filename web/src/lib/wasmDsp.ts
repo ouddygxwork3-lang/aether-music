@@ -49,8 +49,8 @@ export const EQ_PRESET_MAP: Record<string, { labelEn: string; labelTh: string; b
   flat: { labelEn: 'Flat', labelTh: 'ปกติ (Flat)', bands: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0] },
   bass_boost: { labelEn: 'Bass Boost', labelTh: 'เพิ่มเบส', bands: [6, 5, 3.5, 1.5, 0, 0, 0, 0, 0, 0] },
   vocal: { labelEn: 'Vocal', labelTh: 'เสียงร้องชัด', bands: [-3, -2, -0.5, 1, 2.5, 3.5, 3, 1.5, 0, -1] },
-  studio: { labelEn: 'Studio', labelTh: 'สตูดิโอ', bands: [1.5, 1, 0, -0.5, 0, 0.5, 1.5, 2, 1.5, 1] },
-  club: { labelEn: 'Club', labelTh: 'คลับแดนซ์', bands: [5.5, 4.5, 2.5, 0.5, -1, 0, 1.5, 2.5, 3, 2] },
+  studio: { labelEn: 'Studio', labelTh: 'สตูดิโอ', bands: [1, 0.5, 0, -0.5, 0, 0.5, 1, 1.5, 1, 1.5] },
+  club: { labelEn: 'Club', labelTh: 'คลับแดนซ์', bands: [6.5, 5.5, 3, 0.5, -1, 0, 1.5, 2.5, 3.5, 3] },
   acoustic: { labelEn: 'Acoustic', labelTh: 'อะคูสติก', bands: [3, 2, 1, 0.5, 1, 1.5, 2.5, 2, 1.5, 1] },
   late_night: { labelEn: 'Late Night', labelTh: 'ฟังยามดึก', bands: [3, 2, 1, 0.5, 1, 1.5, 1, -0.5, -2, -3.5] },
   electronic: { labelEn: 'Electronic', labelTh: 'อิเล็กทรอนิกส์', bands: [5.5, 4.5, 2, -0.5, -1.5, 0, 1.5, 3, 4, 4.5] },
@@ -58,27 +58,12 @@ export const EQ_PRESET_MAP: Record<string, { labelEn: string; labelTh: string; b
   rock: { labelEn: 'Rock', labelTh: 'ร็อก', bands: [4.5, 3.5, 1.5, -1, -1.5, -0.5, 1.5, 3, 3.5, 3.5] },
   hip_hop: { labelEn: 'Hip-Hop', labelTh: 'ฮิปฮอป', bands: [6, 5, 3, 0.5, -1, -0.5, 1, 2, 2.5, 2] },
   jazz: { labelEn: 'Jazz', labelTh: 'แจ๊ส', bands: [3, 2, 1, 0.5, 0, 1, 1.5, 2, 2.5, 2] },
-  rnb: { labelEn: 'R&B', labelTh: 'อาร์แอนด์บี', bands: [4.5, 3.5, 2, 0.5, -0.5, 1, 2, 1.5, 2, 2.5] },
+  rnb: { labelEn: 'R&B', labelTh: 'อาร์แอนด์บี', bands: [5, 4, 2.5, 0.5, -0.5, 1, 2, 1.5, 2, 2.5] },
   loudness: { labelEn: 'Loudness', labelTh: 'ลาวด์เนส', bands: [6, 4.5, 2, 0, -1.5, -1.5, 0, 2, 4.5, 5.5] },
-  podcast: { labelEn: 'Podcast', labelTh: 'พอดแคสต์', bands: [-4, -3, -1, 1.5, 3, 4, 3.5, 2, 0, -2] },
+  podcast: { labelEn: 'Podcast', labelTh: 'พอดแคสต์', bands: [-4, -3, -1.5, 0.5, 2, 3.5, 4, 2.5, 0.5, -1.5] },
   treble_boost: { labelEn: 'Treble Boost', labelTh: 'เพิ่มเสียงแหลม', bands: [0, 0, 0, 0, 0, 0.5, 1.5, 3, 4.5, 5.5] },
-  spatial_warmth: { labelEn: 'Spatial Warmth', labelTh: 'มิติอบอุ่น', bands: [3.5, 3, 2, 1, 0, 0.5, 1, 2, 3, 3.5] },
+  spatial_warmth: { labelEn: 'Spatial Warmth', labelTh: 'มิติอบอุ่น', bands: [2.5, 2, 1.5, 1, 0.5, 0, -0.5, 1, 2, 3] },
 };
-
-const WASM_NATIVE_PRESETS = new Set([
-  'flat',
-  'bass_boost',
-  'vocal',
-  'electronic',
-  'rock',
-  'hip_hop',
-  'jazz',
-  'classical',
-  'acoustic',
-  'loudness',
-  'late_night',
-  'treble_boost',
-]);
 
 export function isWasmLoaded(): boolean {
   return wasmInstance !== null;
@@ -246,7 +231,7 @@ export function eqComputePreampDb(gainsDb: number[] | Float32Array, qs?: number[
 }
 
 export function eqPresetBands(presetName: string): number[] {
-  if (wasmInstance?.eq_preset_bands && (WASM_NATIVE_PRESETS.has(presetName) || presetName in EQ_PRESET_MAP)) {
+  if (wasmInstance?.eq_preset_bands && presetName in EQ_PRESET_MAP) {
     try {
       const arr = wasmInstance.eq_preset_bands(presetName);
       if (arr && arr.length === 10) {

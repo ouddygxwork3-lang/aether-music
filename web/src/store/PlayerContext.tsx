@@ -18,8 +18,15 @@ import {
   subscribeNativeMediaActions,
   triggerHaptic,
 } from '../bridge/android';
+import { Listen } from '../lib/listen';
 import { DEFAULT_SWIRL_PALETTE, extractPaletteFromImageUrl } from '../lib/wasmDsp';
-import type { StreamInfo, SwirlPalette, Track } from '../types/api';
+import type {
+  AudioQuality,
+  StreamInfo,
+  SwirlPalette,
+  Track,
+  TrackResolveResponse,
+} from '../types/api';
 import { useLibrary } from './LibraryContext';
 import { useSettings } from './SettingsContext';
 
@@ -79,11 +86,33 @@ interface PlayerContextValue {
 const MAX_RETRIES_PER_TRACK = 1;
 const MAX_CONSECUTIVE_AUTO_SKIPS = 3;
 
+/** The song that plays next, looked up shortly before the current one ends. */
+interface SongAhead {
+  index: number;
+  videoId: string;
+  quality: AudioQuality;
+  found: Promise<TrackResolveResponse | null>;
+}
+
+/** Stream details and radio of a YouTube song. Playback does not depend on them. */
+async function lookUp(
+  track: Track,
+  quality: AudioQuality,
+  withRadio = false
+): Promise<TrackResolveResponse | null> {
+  if (track.source !== 'youtube' || track.videoId.startsWith('local:')) return null;
+  try {
+    return await api.resolveTrack(track.videoId, withRadio, quality);
+  } catch {
+    return null;
+  }
+}
+
 const PlayerContext = createContext<PlayerContextValue | null>(null);
 const PlayerTimeContext = createContext<PlayerTimeContextValue>({ currentTime: 0, duration: 0 });
 
 export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { settings } = useSettings();
+  const { settings, updateSettings } = useSettings();
   const { isLiked, toggleLike, recordHistory, showToast } = useLibrary();
 
   const [queue, setQueue] = useState<Track[]>([]);
@@ -96,7 +125,6 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [shuffle, setShuffle] = useState<boolean>(false);
   const [volume, setVolumeState] = useState<number>(0.9);
   const [muted, setMutedState] = useState<boolean>(false);
-  const [playbackRate, setPlaybackRateState] = useState<number>(1.0);
   const [sleepTimerMode, setSleepTimerMode] = useState<SleepTimerMode>('off');
   const [sleepRemainingSec, setSleepRemainingSec] = useState<number | null>(null);
   const [activePalette, setActivePalette] = useState<SwirlPalette>(DEFAULT_SWIRL_PALETTE);
@@ -106,6 +134,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const [eqModalOpen, setEqModalOpen] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
 
+  const playbackRate = settings.playbackSpeed;
   const currentTrack = queueIndex >= 0 && queueIndex < queue.length ? queue[queueIndex] : null;
 
   // Refs for audio callbacks avoiding stale closures
@@ -117,9 +146,9 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const sleepModeRef = useRef(sleepTimerMode);
   const playbackRateRef = useRef(playbackRate);
   const isPlayingRef = useRef(isPlaying);
-  const loggedTrackIdRef = useRef<string | null>(null);
+  const listenRef = useRef<Listen | null>(null);
   const lastNativePosPushRef = useRef<number>(0);
-  const prewarmedTrackKeyRef = useRef<string | null>(null);
+  const aheadRef = useRef<SongAhead | null>(null);
   const retryCountForCurrentRef = useRef<number>(0);
   const consecutiveAutoSkipsRef = useRef<number>(0);
   const recoveringRef = useRef<boolean>(false);
@@ -232,6 +261,21 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     return -1;
   }, []);
 
+  const upcomingIndex = useCallback((): number => {
+    const ahead = aheadRef.current;
+    // Shuffle draws a new song at every call: keep the one that was looked up.
+    if (
+      ahead &&
+      shuffleRef.current &&
+      repeatRef.current !== 'one' &&
+      ahead.index !== queueIndexRef.current &&
+      queueRef.current[ahead.index]?.videoId === ahead.videoId
+    ) {
+      return ahead.index;
+    }
+    return computeNextIndex(queueIndexRef.current, queueRef.current);
+  }, [computeNextIndex]);
+
   const clearRecoveryTimer = useCallback(() => {
     if (recoveryTimerRef.current !== null) {
       window.clearTimeout(recoveryTimerRef.current);
@@ -251,8 +295,12 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setStreamInfo(null);
       setCurrentTime(0);
       setDuration(target.durationMs ? target.durationMs / 1000 : 0);
-      loggedTrackIdRef.current = null;
-      prewarmedTrackKeyRef.current = null;
+      // With `cacheBust` this is the same play, loaded again after an error.
+      if (cacheBust === undefined || !listenRef.current) {
+        listenRef.current?.save();
+        listenRef.current = new Listen(target, recordHistory);
+      }
+      aheadRef.current = null;
       setNativeTransitioning(true);
 
       const streamUrl = trackStreamUrl(target, qualityRef.current, cacheBust);
@@ -265,27 +313,20 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       }
 
       // Resolve stream quality metadata + optional Up Next radio asynchronously for YouTube tracks
-      if (target.source === 'youtube' && !target.videoId.startsWith('local:')) {
-        void api
-          .resolveTrack(target.videoId, fetchRadioIfSolo, qualityRef.current)
-          .then((res) => {
-            if (queueRef.current[queueIndexRef.current]?.videoId !== target.videoId) return;
-            setStreamInfo(res.stream);
-            if (fetchRadioIfSolo && res.radio && res.radio.length > 0) {
-              setQueue((prev) => {
-                if (prev.length > 1) return prev;
-                const seen = new Set(prev.map((t) => t.videoId));
-                const extras = res.radio.filter((r) => !seen.has(r.videoId));
-                return [...prev, ...extras];
-              });
-            }
-          })
-          .catch(() => {
-            // playback already uses /api/stream directly; metadata failure is non-fatal
+      void lookUp(target, qualityRef.current, fetchRadioIfSolo).then((res) => {
+        if (!res || queueRef.current[queueIndexRef.current]?.videoId !== target.videoId) return;
+        setStreamInfo(res.stream);
+        if (fetchRadioIfSolo && res.radio && res.radio.length > 0) {
+          setQueue((prev) => {
+            if (prev.length > 1) return prev;
+            const seen = new Set(prev.map((t) => t.videoId));
+            const extras = res.radio.filter((r) => !seen.has(r.videoId));
+            return [...prev, ...extras];
           });
-      }
+        }
+      });
     },
-    []
+    [recordHistory]
   );
 
   handlePlaybackRecoveryRef.current = (reason: string) => {
@@ -389,7 +430,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     retryCountForCurrentRef.current = 0;
     consecutiveAutoSkipsRef.current = 0;
 
-    const nextIdx = computeNextIndex(queueIndexRef.current, queueRef.current);
+    const nextIdx = upcomingIndex();
     if (nextIdx >= 0) {
       setNativeTransitioning(true);
       setQueueIndex(nextIdx);
@@ -401,7 +442,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       setIsPlaying(false);
       pushNativePlaybackState(false, 0, audioEngine.getDuration() * 1000, playbackRateRef.current);
     }
-  }, [clearRecoveryTimer, computeNextIndex, loadTrackByIndex]);
+  }, [clearRecoveryTimer, upcomingIndex, loadTrackByIndex]);
 
   const prevTrack = useCallback(async () => {
     triggerHaptic('tick');
@@ -466,28 +507,21 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           consecutiveAutoSkipsRef.current = 0;
         }
 
-        // Pre-resolve next YouTube track ~15s before end to warm the Rust stream cache
+        // Look up the next song ~15s before end, which also warms the Rust stream cache
         if (dur > 25 && dur - cur <= 15 && dur - cur > 2) {
-          const nextIdx = computeNextIndex(queueIndexRef.current, queueRef.current);
-          if (nextIdx >= 0 && nextIdx !== queueIndexRef.current) {
-            const nextT = queueRef.current[nextIdx];
-            if (nextT && nextT.source === 'youtube' && !nextT.videoId.startsWith('local:')) {
-              const key = `${queueIndexRef.current}:${nextT.videoId}:${qualityRef.current}`;
-              if (prewarmedTrackKeyRef.current !== key) {
-                prewarmedTrackKeyRef.current = key;
-                void api.resolveTrack(nextT.videoId, false, qualityRef.current).catch(() => undefined);
-              }
+          const index = upcomingIndex();
+          const nextT = queueRef.current[index];
+          if (nextT && index !== queueIndexRef.current) {
+            const { videoId } = nextT;
+            const quality = qualityRef.current;
+            const ahead = aheadRef.current;
+            if (ahead?.index !== index || ahead.videoId !== videoId || ahead.quality !== quality) {
+              aheadRef.current = { index, videoId, quality, found: lookUp(nextT, quality) };
             }
           }
         }
 
-        // Log play history once track passes 12 seconds
-        const active = queueRef.current[queueIndexRef.current];
-        if (active && cur >= 12 && loggedTrackIdRef.current !== active.videoId) {
-          loggedTrackIdRef.current = active.videoId;
-          const playedMs = Math.max(cur * 1000, active.durationMs || dur * 1000);
-          void recordHistory(active, playedMs);
-        }
+        listenRef.current?.tick(cur, audioEngine.isPlaying(), playbackRateRef.current);
 
         // Throttle native playback position pushes to once per second
         const now = performance.now();
@@ -509,6 +543,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       },
       onPlayStateChange: (playing) => {
         setIsPlaying(playing);
+        if (!playing) listenRef.current?.save();
       },
       onBufferingChange: (buf) => {
         setIsBuffering(buf);
@@ -524,6 +559,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         handlePlaybackRecoveryRef.current(msg);
       },
       onEnded: () => {
+        listenRef.current?.save();
         if (sleepModeRef.current === 'endOfTrack') {
           clearRecoveryTimer();
           setNativeTransitioning(false);
@@ -532,7 +568,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           setIsPlaying(false);
           return;
         }
-        const nextIdx = computeNextIndex(queueIndexRef.current, queueRef.current);
+        const nextIdx = upcomingIndex();
         if (nextIdx >= 0) {
           setNativeTransitioning(true);
         } else {
@@ -544,7 +580,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         if (sleepModeRef.current === 'endOfTrack' || repeatRef.current === 'one') {
           return null;
         }
-        const nextIdx = computeNextIndex(queueIndexRef.current, queueRef.current);
+        const nextIdx = upcomingIndex();
         if (nextIdx < 0 || nextIdx === queueIndexRef.current) return null;
         const nextT = queueRef.current[nextIdx];
         if (!nextT) return null;
@@ -553,13 +589,24 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           commit: () => {
             setQueueIndex(nextIdx);
             queueIndexRef.current = nextIdx;
-            loggedTrackIdRef.current = null;
-            prewarmedTrackKeyRef.current = null;
+            listenRef.current?.save();
+            listenRef.current = new Listen(nextT, recordHistory);
+
+            const ahead = aheadRef.current;
+            aheadRef.current = null;
+            setStreamInfo(null);
+            const found = ahead?.videoId === nextT.videoId ? ahead.found : Promise.resolve(null);
+            void found
+              .then((res) => res ?? lookUp(nextT, qualityRef.current))
+              .then((res) => {
+                if (!res || queueRef.current[queueIndexRef.current]?.videoId !== nextT.videoId) return;
+                setStreamInfo(res.stream);
+              });
           },
         };
       },
     });
-  }, [clearRecoveryTimer, computeNextIndex, nextTrack, recordHistory]);
+  }, [clearRecoveryTimer, upcomingIndex, nextTrack, recordHistory]);
 
   // Wire Browser MediaSession action handlers (web only) + Android Native JS Bridge actions (§7.3)
   useEffect(() => {
@@ -710,11 +757,10 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setShuffle((prev) => !prev);
   }, []);
 
-  const setPlaybackRate = useCallback((rate: number) => {
-    const clamped = Math.max(0.5, Math.min(2.0, rate));
-    setPlaybackRateState(clamped);
-    audioEngine.setPlaybackRate(clamped);
-  }, []);
+  const setPlaybackRate = useCallback(
+    (rate: number) => updateSettings({ playbackSpeed: Math.max(0.5, Math.min(2.0, rate)) }),
+    [updateSettings]
+  );
 
   const setSleepTimer = useCallback((mode: SleepTimerMode) => {
     setSleepTimerMode(mode);

@@ -120,10 +120,10 @@ export const en = {
 
   // Local Files
   'local.title': 'Local Music',
-  'local.uploadPrompt': 'Drop MP3, FLAC, WAV, OGG, or M4A files here',
+  'local.uploadPrompt': 'Drop MP3, FLAC, WAV, OGG, OPUS, or M4A files here',
   'local.selectFiles': 'Choose Audio Files',
   'local.uploading': 'Extracting metadata & artwork…',
-  'local.supported': 'Lossless & compressed: MP3, FLAC, WAV, OGG, M4A · Up to 150 MB per file',
+  'local.supported': 'Lossless & compressed: MP3, FLAC, WAV, OGG, OPUS, M4A · Up to 150 MB per file',
   'local.empty': 'No local audio tracks uploaded yet.',
 
   // Replay Stories

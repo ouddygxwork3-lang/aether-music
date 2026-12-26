@@ -34,7 +34,8 @@ interface LibraryContextValue {
   uploadLocalFiles: (files: File[]) => Promise<LocalTrackRecord[]>;
   deleteLocalTrack: (id: string) => Promise<void>;
   clearHistory: () => Promise<void>;
-  recordHistory: (track: Track, playedMs: number) => Promise<void>;
+  /** Resolves to the id of the new entry, or null if it could not be saved. */
+  recordHistory: (track: Track, playedMs: number) => Promise<number | null>;
 
   // Global modals & toasts
   playlistPickerTrack: Track | null;
@@ -200,10 +201,11 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const recordHistory = useCallback(
     async (track: Track, playedMs: number) => {
       try {
-        await api.recordHistory(track, playedMs);
+        const { id } = await api.recordHistory(track, playedMs);
         void refreshHistory();
+        return id;
       } catch {
-        // non-fatal
+        return null; // non-fatal
       }
     },
     [refreshHistory]

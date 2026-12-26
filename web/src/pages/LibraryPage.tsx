@@ -167,7 +167,7 @@ export const LibraryPage: React.FC = () => {
             <div>
               <p className="font-bold text-base">{t('local.title')}</p>
               <p className="text-xs text-[var(--text-secondary)]">
-                {localTracks.length} {t('library.tracksCount')} · FLAC / MP3 / WAV / OGG / M4A
+                {localTracks.length} {t('library.tracksCount')} · FLAC / MP3 / WAV / OGG / OPUS / M4A
               </p>
             </div>
           </div>
@@ -378,7 +378,7 @@ export const LibraryPage: React.FC = () => {
               ref={localInputRef}
               type="file"
               multiple
-              accept=".mp3,.flac,.wav,.ogg,.m4a,audio/*"
+              accept=".mp3,.flac,.wav,.ogg,.opus,.m4a,audio/*"
               onChange={(e) => {
                 void handleLocalUpload(e.target.files);
                 e.target.value = '';

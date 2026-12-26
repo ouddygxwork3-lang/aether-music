@@ -94,7 +94,7 @@ export const LocalMusicPage: React.FC = () => {
           ref={fileInputRef}
           type="file"
           multiple
-          accept=".mp3,.flac,.wav,.ogg,.m4a,audio/*"
+          accept=".mp3,.flac,.wav,.ogg,.opus,.m4a,audio/*"
           onChange={(e) => {
             if (e.target.files) void handleFiles(e.target.files);
             e.target.value = '';

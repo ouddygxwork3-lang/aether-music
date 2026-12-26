@@ -122,10 +122,10 @@ export const th: Record<TranslationKey, string> = {
 
   // Local Files
   'local.title': 'เพลงในเครื่อง',
-  'local.uploadPrompt': 'ลากไฟล์ MP3, FLAC, WAV, OGG หรือ M4A มาวางที่นี่',
+  'local.uploadPrompt': 'ลากไฟล์ MP3, FLAC, WAV, OGG, OPUS หรือ M4A มาวางที่นี่',
   'local.selectFiles': 'เลือกไฟล์เสียง',
   'local.uploading': 'กำลังอ่านเมตาดาต้าและภาพปก…',
-  'local.supported': 'รองรับไฟล์เสียงคุณภาพสูง: MP3, FLAC, WAV, OGG, M4A · สูงสุด 150 MB ต่อไฟล์',
+  'local.supported': 'รองรับไฟล์เสียงคุณภาพสูง: MP3, FLAC, WAV, OGG, OPUS, M4A · สูงสุด 150 MB ต่อไฟล์',
   'local.empty': 'ยังไม่ได้อัปโหลดไฟล์เพลงในเครื่อง',
 
   // Replay Stories

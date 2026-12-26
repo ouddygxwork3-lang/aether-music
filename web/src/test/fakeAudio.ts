@@ -78,6 +78,7 @@ export class FakeAudio extends EventTarget {
   preload = '';
   volume = 1;
   playbackRate = 1;
+  defaultPlaybackRate = 1;
   currentTime = 0;
   duration = NaN;
   paused = true;
@@ -89,7 +90,10 @@ export class FakeAudio extends EventTarget {
     super();
     FakeAudio.instances.push(this);
   }
-  load() {}
+  load() {
+    this.playbackRate = this.defaultPlaybackRate;
+    this.currentTime = 0;
+  }
   removeAttribute(name: string) {
     if (name === 'src') this.src = '';
   }

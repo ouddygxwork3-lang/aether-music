@@ -141,7 +141,7 @@ export interface StreamInfo {
   bitrateKbps: number;
   contentLength: number | null;
   loudnessDb: number | null;
-  sourceTier: 'android_vr' | 'ios' | 'android_music' | 'piped' | 'invidious';
+  sourceTier: 'android_vr' | 'ios' | 'android_music' | 'web_remix' | 'piped' | 'invidious';
 }
 
 export interface TrackResolveResponse {
@@ -222,6 +222,8 @@ export interface ReplayResponse {
   uniqueTracks: number;
   uniqueArtists: number;
   streakDays: number;
+  /** 0-23 in UTC. */
+  topHour: number | null;
   topTracks: Array<{ track: Track; playCount: number; totalMs: number }>;
   topArtists: Array<{
     artist: string;
@@ -238,7 +240,7 @@ export interface LocalTrackRecord {
   fileName: string;
   fileSizeBytes: number;
   mimeType: string;
-  format: 'MP3' | 'FLAC' | 'WAV' | 'OGG' | 'M4A';
+  format: 'MP3' | 'FLAC' | 'WAV' | 'OGG' | 'OPUS' | 'M4A';
   sampleRate: number | null;
   channels: number | null;
   bitrateKbps: number | null;
@@ -274,6 +276,8 @@ export interface AppSettings {
   eqToneY: number;
   eqFocused: boolean;
   eqBalance: number;
+  eqLimiterEnabled: boolean;
+  playbackSpeed: number;
   crossfadeSeconds: number;
   audioQuality: AudioQuality;
   liquidGlass: boolean;
