@@ -482,15 +482,16 @@ export interface MoodSection {
 | `POST /api/library/playlists/import` | JSON Body: `{ "format": "json" \| "m3u8", "name"?: string, "content": string }` (or direct `aether-playlist-v1` JSON object). M3U8 lines may use `aether://track/<videoId>` or `rinoto://track/<videoId>`. | `201 Created`: `{ "playlist": PlaylistDetail, "importedCount": number, "skippedCount": number }` |
 | `GET /api/library/history` | `limit?: number` (default `100`, max `500`) | `200 OK`: `{ "entries": [{ "id": number, "playedAt": string, "playedMs": number, "track": Track }] }` |
 | `POST /api/library/history` | JSON Body: `{ "track": Track, "playedMs": number }` | `201 Created`: `{ "id": number, "playedAt": string }` |
+| `PATCH /api/library/history/:id` | JSON Body: `{ "playedMs": number }`, the time really listened so far | `200 OK`: `{ "updated": true }`; unknown id → `404 NOT_FOUND` |
 | `DELETE /api/library/history/:id` | — | `200 OK`: `{ "deleted": true }` |
 | `DELETE /api/library/history` | — | `200 OK`: `{ "cleared": true }` |
-| `GET /api/library/replay` | `period?: "all" \| "month" \| "year"` (default `"all"`) | `200 OK`: `{ "period": string, "totalPlays": number, "totalListeningMs": number, "uniqueTracks": number, "uniqueArtists": number, "streakDays": number, "topTracks": [{ "track": Track, "playCount": number, "totalMs": number }], "topArtists": [{ "artist": string, "artistId": string \| null, "thumbnailUrl": string \| null, "playCount": number, "totalMs": number }], "recentMonths": [{ "month": "2026-12", "plays": number, "listeningMs": number }] }` |
+| `GET /api/library/replay` | `period?: "all" \| "month" \| "year"` (default `"all"`) | `200 OK`: `{ "period": string, "totalPlays": number, "totalListeningMs": number, "uniqueTracks": number, "uniqueArtists": number, "streakDays": number, "topHour"?: number (0–23, UTC), "topTracks": [{ "track": Track, "playCount": number, "totalMs": number }], "topArtists": [{ "artist": string, "artistId": string \| null, "thumbnailUrl": string \| null, "playCount": number, "totalMs": number }], "recentMonths": [{ "month": "2026-12", "plays": number, "listeningMs": number }] }` |
 
 #### E. Local Audio Uploads & Streaming (`lofty`)
 
 | Method & Path | Query / Body Params | Exact Response |
 |---|---|---|
-| `POST /api/local/upload` | `multipart/form-data` field `file` (supports multiple `file` parts). Allowed extensions: `.mp3`, `.flac`, `.wav`, `.ogg`, `.m4a`. Max 150 MiB/file. | `201 Created`: `{ "tracks": LocalTrackRecord[] }`<br>`LocalTrackRecord`: `{ "id": string, "fileName": string, "fileSizeBytes": number, "mimeType": string, "format": "MP3" \| "FLAC" \| "WAV" \| "OGG" \| "M4A", "sampleRate": number \| null, "channels": number \| null, "bitrateKbps": number \| null, "hasArt": boolean, "addedAt": string, "track": Track }` (where `track.videoId = "local:" + id`, `track.source = "local"`, `track.thumbnailUrl = hasArt ? "/api/local/" + id + "/art" : null`). |
+| `POST /api/local/upload` | `multipart/form-data` field `file` (supports multiple `file` parts). Allowed extensions: `.mp3`, `.flac`, `.wav`, `.ogg`, `.opus`, `.m4a`. Max 150 MiB/file. | `201 Created`: `{ "tracks": LocalTrackRecord[] }`<br>`LocalTrackRecord`: `{ "id": string, "fileName": string, "fileSizeBytes": number, "mimeType": string, "format": "MP3" \| "FLAC" \| "WAV" \| "OGG" \| "OPUS" \| "M4A", "sampleRate": number \| null, "channels": number \| null, "bitrateKbps": number \| null, "hasArt": boolean, "addedAt": string, "track": Track }` (where `track.videoId = "local:" + id`, `track.source = "local"`, `track.thumbnailUrl = hasArt ? "/api/local/" + id + "/art" : null`). |
 | `GET /api/local/tracks` | — | `200 OK`: `{ "tracks": LocalTrackRecord[] }` |
 | `GET /api/local/:id/stream` | Header: `Range?: bytes=start-end` | `206 Partial Content` or `200 OK` audio bytes with `Content-Type`, `Content-Length`, `Content-Range`, `Accept-Ranges: bytes`. |
 | `GET /api/local/:id/art` | — | `200 OK` embedded artwork (`image/jpeg` or `image/png`) with `Cache-Control: public, max-age=86400`, `Access-Control-Allow-Origin: *`, or `404 NOT_FOUND`. |
@@ -502,6 +503,8 @@ export interface MoodSection {
 |---|---|---|
 | `GET /api/settings` | — | `200 OK`: `AppSettings` JSON (exact schema below). |
 | `PUT /api/settings` | Partial or full `AppSettings` JSON (validated & clamped server-side) | `200 OK`: updated `AppSettings` JSON. |
+| `GET /api/state/:key` | `key`: `recent_searches` (any other key → `404 NOT_FOUND`) | `200 OK`: `{ "value": <JSON> \| null }`. Used by the Android app on its own engine, whose port, and so its `localStorage`, is new at every launch. |
+| `PUT /api/state/:key` | JSON Body: `{ "value": <JSON> }` | `200 OK`: `{ "value": <JSON> }` |
 | `GET /api/apk/info` | — | `200 OK`: `{ "available": boolean, "version": string, "versionCode": number, "fileName": string \| null, "sizeBytes": number \| null, "sha256": string \| null, "builtAt": string \| null, "minSdk": 26, "targetSdk": 35, "abis": ["arm64-v8a"], "downloadUrl": "/api/apk/download" }` |
 | `GET /api/apk/download` | — | `200 OK` binary stream (`Content-Type: application/vnd.android.package-archive`, `Content-Disposition: attachment; filename="Aether-v<version>-arm64-v8a.apk"`, `Content-Length`, `X-Content-Type-Options: nosniff`) or `404 NOT_FOUND` JSON if no APK is present in `apk_dir`. |
 
@@ -519,6 +522,8 @@ export interface MoodSection {
   "eqToneY": 0,
   "eqFocused": false,
   "eqBalance": 0.0,
+  "eqLimiterEnabled": true,
+  "playbackSpeed": 1.0,
   "crossfadeSeconds": 0,
   "audioQuality": "auto",
   "liquidGlass": true,
@@ -535,6 +540,7 @@ Validation rules:
 - `eqToneX`, `eqToneY`: integers clamped to `[-5, 5]`
 - `eqBalance`: float clamped to `[-1.0, 1.0]`
 - `crossfadeSeconds`: integer clamped to `[0, 12]`
+- `playbackSpeed`: clamped to `[0.5, 2.0]`
 - `audioQuality`: `"auto" | "low" | "standard" | "high"`
 
 ### 4.4 SQLite Schema (`crates/aether-core/src/db.rs`)
@@ -725,7 +731,7 @@ A **100% clean-room open-source** pipeline combining Rust/WASM OKLCH color scien
    - `accentDark` / `accentLight`: `c1` adjusted in OKLCH lightness until WCAG contrast ratio `>= 4.5:1` against `#0D0D0F` / `#FFFFFF`.
 6. **No Artwork Pixels:** fall back to the Celadon Aurora palette `#0B2C2D`, `#0EE0C2`, `#FFC857`, `#061416`.
 
-### 6.2 Clean-Room WebGL2 Fluid Swirl Fragment Shader (`web/src/visual/SwirlBackdrop.tsx`)
+### 6.2 Clean-Room WebGL2 Fluid Swirl Fragment Shader (`web/src/visual/ArtworkSwirlCanvas.tsx`)
 
 - **Full-screen triangle** (3 vertices, zero vertex buffer overhead) rendered at `0.5x` viewport resolution (`devicePixelRatio` capped at `1.0` for ultra-low GPU power draw, upscaled smoothly via hardware bilinear filtering).
 - **Uniforms:**
@@ -764,7 +770,7 @@ A **100% clean-room open-source** pipeline combining Rust/WASM OKLCH color scien
 - **Manifest Hardening:**
   - `android:allowBackup="false"`
   - `android:usesCleartextTraffic="false"`
-  - `android:networkSecurityConfig="@xml/network_security_config"` (permits cleartext ONLY to `127.0.0.1` and `localhost` so the WebView talks to the embedded loopback Rust server; optionally allows user-configured LAN HTTP only if explicitly opted in via debug/LAN config, or recommends HTTPS for remote servers).
+  - `android:networkSecurityConfig="@xml/network_security_config"` (permits cleartext ONLY to `127.0.0.1` and `localhost` so the WebView talks to the embedded loopback Rust server; a remote server address must be HTTPS, and the app refuses to save any other).
   - `android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"` on `MainActivity` so screen rotation never kills the WebView or stops audio!
 
 ### 7.2 Exact JNI Contract (`crates/aether-android-ffi` ↔ `NativeBridge.kt`)
@@ -954,7 +960,7 @@ declare global {
 | `/search` | **Search** | Instant debounced suggestions (`250ms`), category filters (`All/Songs/Videos/Albums/Artists/Playlists`), Online vs. Local search toggle, Moods grid when empty |
 | `/library` | **Library** | Liked Songs, Playlists (create/rename/reorder/export JSON & M3U8/import JSON & M3U8), History, Replay stats shortcut, Local Music shortcut |
 | `/browse/:browseId` | Detail view | Album / Playlist / Artist / Mood detail page dynamically tinted with OKLCH `ArtworkPalette` |
-| `/local` | Sub-page | Drag-and-drop & file-picker local audio uploader (MP3/FLAC/WAV/OGG/M4A) with metadata/art preview, playback, delete |
+| `/local` | Sub-page | Drag-and-drop & file-picker local audio uploader (MP3/FLAC/WAV/OGG/OPUS/M4A) with metadata/art preview, playback, delete |
 | `/equalizer` | Sub-page | 10-Band interactive SVF Equalizer with real-time `aether-wasm` frequency-response curve canvas, 12 presets, Dynamic Tone Pad mode, stereo balance, live FFT visualizer |
 | `/replay` | Sub-page | Listening stats & animated Replay story cards (`totalListeningMs`, top tracks, top artists, streak, monthly chart) |
 | `/settings` | Sub-page | Theme, 9 Accents, Language (`th`/`en`), Audio Quality, Crossfade (`0–12s`), Liquid Glass & Reduce Motion toggles, Lyrics Translation language, library backup (exports `rinoto-backup-v1`, restores that and `aether-backup-v1`), Android Remote Server override (when in Android shell) |
@@ -1017,7 +1023,7 @@ All UI strings MUST use these canonical keys (`web/src/i18n/en.ts` & `web/src/i1
 | `eq.preamp` | Auto Preamp | ชดเชยเกนอัตโนมัติ |
 | `eq.reset` | Reset to Flat | รีเซ็ตเป็นค่าปกติ |
 | `local.title` | Local Music | เพลงในเครื่อง |
-| `local.uploadPrompt` | Drop MP3, FLAC, WAV, OGG, or M4A files here | ลากไฟล์ MP3, FLAC, WAV, OGG หรือ M4A มาวางที่นี่ |
+| `local.uploadPrompt` | Drop MP3, FLAC, WAV, OGG, OPUS, or M4A files here | ลากไฟล์ MP3, FLAC, WAV, OGG, OPUS หรือ M4A มาวางที่นี่ |
 | `local.selectFiles` | Choose Audio Files | เลือกไฟล์เสียง |
 | `settings.title` | Settings | ตั้งค่า |
 | `settings.appearance` | Appearance | รูปลักษณ์ |
@@ -1054,7 +1060,7 @@ Every risk below is explicitly eliminated in Rinoto:
 | 1 | **Presence telemetry** | **Zero telemetry / zero analytics / zero presence pings.** No background heartbeats or install UUIDs transmitted anywhere. | All |
 | 2 | **Forced update lockout & `REQUEST_INSTALL_PACKAGES`** | **No auto-updater, no lockout timer, no `REQUEST_INSTALL_PACKAGES`.** Users manually download updates from `/download` whenever they choose. | `android-apk`, `web-ui` |
 | 3 | **App data copied by cloud backup** | Set **`android:allowBackup="false"`** and `android:fullBackupContent="false"` in `AndroidManifest.xml`. | `android-apk` |
-| 4 | **Closed-source native binaries** | **100% open-source** Rust/WASM OKLCH palette (`aether-dsp/src/palette.rs`) + WebGL2 fluid Swirl fragment shader (`web/src/visual/SwirlBackdrop.tsx`). | `rust-dsp-wasm`, `web-ui` |
+| 4 | **Closed-source native binaries** | **100% open-source** Rust/WASM OKLCH palette (`aether-dsp/src/palette.rs`) + WebGL2 fluid Swirl fragment shader (`web/src/visual/ArtworkSwirlCanvas.tsx`). | `rust-dsp-wasm`, `web-ui` |
 | 5 | **Proprietary font redistribution** | **100% open-source fonts** (`Plus Jakarta Sans` / `Inter` / `Noto Sans Thai` + system fallback). Zero Apple font binaries. | `web-ui`, `android-apk` |
 | 6 | **Third-party account token scraping & arbitrary plugin execution** | **Completely omitted.** No third-party account credential scraping, no embedded JS plugin runtime, no XOR-obfuscated `BuildConfig` secrets. | All |
 | 7 | **SSRF risk on `/api/artwork?url=`** (New Web/Server attack surface) | Strict validator in `aether-core/src/security.rs`: (a) scheme MUST be `https`; (b) no embedded `username:password@` in URL; (c) host MUST match allowlist (`lh3.googleusercontent.com`, `*.googleusercontent.com`, `i.ytimg.com`, `*.ytimg.com`, `yt3.ggpht.com`, `*.ggpht.com`, `img.youtube.com`); (d) resolve DNS and reject loopback/private/link-local/ULA/multicast IPs; (e) HTTP redirects disabled (`reqwest::redirect::Policy::none()`) or re-validated; (f) response `Content-Type` MUST start with `image/`; (g) max 10 MiB body, 10s timeout. | `rust-core-server` |

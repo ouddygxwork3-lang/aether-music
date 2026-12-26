@@ -34,6 +34,7 @@ interface LibraryContextValue {
   uploadLocalFiles: (files: File[]) => Promise<LocalTrackRecord[]>;
   deleteLocalTrack: (id: string) => Promise<void>;
   clearHistory: () => Promise<void>;
+  removeFromHistory: (id: number) => Promise<void>;
   /** Resolves to the id of the new entry, or null if it could not be saved. */
   recordHistory: (track: Track, playedMs: number) => Promise<number | null>;
 
@@ -198,6 +199,18 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
     setHistory([]);
   }, []);
 
+  const removeFromHistory = useCallback(
+    async (id: number) => {
+      setHistory((prev) => prev.filter((entry) => entry.id !== id));
+      try {
+        await api.deleteHistoryEntry(id);
+      } finally {
+        await refreshHistory();
+      }
+    },
+    [refreshHistory]
+  );
+
   const recordHistory = useCallback(
     async (track: Track, playedMs: number) => {
       try {
@@ -239,6 +252,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       uploadLocalFiles,
       deleteLocalTrack,
       clearHistory,
+      removeFromHistory,
       recordHistory,
       playlistPickerTrack,
       openPlaylistPicker,
@@ -267,6 +281,7 @@ export const LibraryProvider: React.FC<{ children: React.ReactNode }> = ({ child
       uploadLocalFiles,
       deleteLocalTrack,
       clearHistory,
+      removeFromHistory,
       recordHistory,
       playlistPickerTrack,
       openPlaylistPicker,

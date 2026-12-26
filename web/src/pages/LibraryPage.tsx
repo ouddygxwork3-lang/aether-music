@@ -37,6 +37,7 @@ export const LibraryPage: React.FC = () => {
     uploadLocalFiles,
     deleteLocalTrack,
     clearHistory,
+    removeFromHistory,
     showToast,
   } = useLibrary();
   const { playTrack } = usePlayer();
@@ -449,6 +450,12 @@ export const LibraryPage: React.FC = () => {
                       idx
                     )
                   }
+                  onRemove={() =>
+                    void removeFromHistory(entry.id).catch(() =>
+                      showToast(t('library.removeFromHistoryFailed'), 'error')
+                    )
+                  }
+                  removeLabel={t('library.removeFromHistory')}
                 />
               ))}
             </div>

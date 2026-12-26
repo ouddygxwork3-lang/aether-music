@@ -300,7 +300,7 @@ assert_eq!(apk_info["versionCode"], 10001);
 
 - [ ] **Step 3: เว็บ** `vite.config.ts` อ่าน `../Cargo.toml` ด้วย `/^version\s*=\s*"(\d+\.\d+\.\d+)"/m` (หาไม่เจอให้ `throw`) แล้ว `define: { __APP_VERSION__: JSON.stringify(version) }`; `version.ts` ประกาศ global นี้และ export ตาม Interfaces; แทน `'1.0.1'` และ `versionCode` 2 ทุกจุดในไฟล์เว็บข้างต้น ชื่อไฟล์สำรองเป็น `` `Aether-v${APP_VERSION}-arm64-v8a.apk` ``
 
-- [ ] **Step 4: Rust** ใน `system.rs` ใช้ `concat!("Aether-v", env!("CARGO_PKG_VERSION"), "-arm64-v8a")` แทนชื่อไฟล์ตายตัว; `version_code` คำนวณจาก `version` ของไฟล์ ถ้าได้ `None` ใช้ค่าจาก `CARGO_PKG_VERSION`; User-Agent ใน `lyrics/mod.rs` เป็น `concat!("AetherMusic/", env!("CARGO_PKG_VERSION"), " (https://github.com/ouddygxwork3-lang/aether-music)")`
+- [ ] **Step 4: Rust** ใน `system.rs` ใช้ `concat!("Aether-v", env!("CARGO_PKG_VERSION"), "-arm64-v8a")` แทนชื่อไฟล์ตายตัว; `version_code` คำนวณจาก `version` ของไฟล์ ถ้าได้ `None` ใช้ค่าจาก `CARGO_PKG_VERSION`; User-Agent ใน `lyrics/mod.rs` เป็น `concat!("AetherMusic/", env!("CARGO_PKG_VERSION"), " (https://github.com/ouddygxwork3-lang/Rinoto-music)")`
 
 - [ ] **Step 5: Android และเครื่องมือ build**
   - `build.gradle.kts`: อ่าน `rootProject.file("../Cargo.toml")` ด้วย regex `(?m)^version\s*=\s*"(\d+)\.(\d+)\.(\d+)"` (หาไม่เจอให้ `error(...)`) แล้วตั้ง `versionName`, `versionCode` ตามสูตร

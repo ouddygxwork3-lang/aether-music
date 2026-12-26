@@ -26,6 +26,16 @@ export function formatMinutes(ms: number): string {
   return mins.toLocaleString();
 }
 
+/** An hour of the day in UTC, as the user's own clock shows it. */
+export function formatUtcHour(hour: number, lang: 'th' | 'en'): string {
+  const time = new Date();
+  time.setUTCHours(hour, 0, 0, 0);
+  return time.toLocaleTimeString(lang === 'th' ? 'th-TH' : 'en-US', {
+    hour: 'numeric',
+    minute: '2-digit',
+  });
+}
+
 export function getTimeGreetingKey():
   | 'home.greeting.morning'
   | 'home.greeting.afternoon'

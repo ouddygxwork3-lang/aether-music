@@ -15,8 +15,8 @@
 | **1. ตั้งชื่อแบรนด์ใหม่** | คิดชื่อและตรวจความซ้ำในตลาด (App Store, Play Store, GitHub, แอปเพลง และเกมดัง) มากกว่า 35 ชื่อ คัดเหลือ Top 5 และเลือก **`Rinoto` (`ริโนโตะ`)** เป็นชื่อหลัก | ไม่ซ้ำกับแอปเพลง/เกมใด ๆ ออกเสียงง่ายทั้งไทย-อังกฤษ |
 | **2. ออกแบบโทนสีใหม่** | ออกแบบระบบสี **`Celadon Aurora`** ฉีกจากโทนแดง-ม่วงเดิม โดยคำนวณค่า OKLCH และ WCAG Contrast ทั้ง Dark OLED และ Light Mode | `celadon` (`#0EE0C2` / `#007D6B`) + `#FFC857` บน `#061416` |
 | **3. สร้างชุดโลโก้ 4-Tier Hybrid** | ออกแบบมาสคอตจิบิ **Rinoto-chan** คู่กับ **Liquid Glass Bell-Note Emblem**, แบนเนอร์ `1280×640` และเวกเตอร์ Android Monochrome พร้อมตรวจ Visual QA | ผ่านเกณฑ์ Safe Zone Android `61.1%` / PWA `80%` / `16px` |
-| **4. รีแบรนด์โค้ดทั้ง Repo** | อัปเดต `web/`, `android/`, `crates/`, `README.md` และปรับคอนทราสต์ปุ่ม `--on-accent` ครบ 15 คอมโพเนนต์ โดยคงความเข้ากันได้ของอัปเกรดและ CI เดิมทั้งหมด | Commit [`cca2782`](https://github.com/ouddygxwork3-lang/aether-music/commit/cca2782d36b2055b39bb33d6533bd2efd625587a) (82 ไฟล์) |
-| **5. อัปเวอร์ชันและปล่อย Release** | ปรับเวอร์ชันเป็น `1.1.0` (`versionCode 10100`) ใน `Cargo.toml` / `Cargo.lock` / `README.md`, ตรวจผ่าน CI ทั้งระบบ และรัน `release.yml` เผยแพร่ APK ที่เซ็นด้วย Permanent Keystore | Commit [`163f5fa`](https://github.com/ouddygxwork3-lang/aether-music/commit/163f5fa07fd4b8828ed8907275e3c17c405590c2) · Release [`v1.1.0`](https://github.com/ouddygxwork3-lang/aether-music/releases/tag/v1.1.0) |
+| **4. รีแบรนด์โค้ดทั้ง Repo** | อัปเดต `web/`, `android/`, `crates/`, `README.md` และปรับคอนทราสต์ปุ่ม `--on-accent` ครบ 15 คอมโพเนนต์ โดยคงความเข้ากันได้ของอัปเกรดและ CI เดิมทั้งหมด | Commit [`cca2782`](https://github.com/ouddygxwork3-lang/Rinoto-music/commit/cca2782d36b2055b39bb33d6533bd2efd625587a) (82 ไฟล์) |
+| **5. อัปเวอร์ชันและปล่อย Release** | ปรับเวอร์ชันเป็น `1.1.0` (`versionCode 10100`) ใน `Cargo.toml` / `Cargo.lock` / `README.md`, ตรวจผ่าน CI ทั้งระบบ และรัน `release.yml` เผยแพร่ APK ที่เซ็นด้วย Permanent Keystore | Commit [`163f5fa`](https://github.com/ouddygxwork3-lang/Rinoto-music/commit/163f5fa07fd4b8828ed8907275e3c17c405590c2) · Release [`v1.1.0`](https://github.com/ouddygxwork3-lang/Rinoto-music/releases/tag/v1.1.0) |
 
 ---
 
@@ -99,9 +99,9 @@
 - **Android Build & Tests:** `aapt2 compile` (SDK 35) และ `./gradlew testReleaseUnitTest` + `assembleRelease` ผ่านครบใน GitHub Actions
 - **Live Browser Verification:** ตรวจสอบหน้า `/`, `/download`, `/settings`, `/manifest.webmanifest` และ `/favicon.ico` บนเซิร์ฟเวอร์จริง แสดงชื่อ **Rinoto**, โลโก้จิบิ, โทนสี **Celadon (`ศิลาดล`)** และปุ่มคอนทราสต์คมชัด ไม่มีข้อผิดพลาดในคอนโซล
 - **GitHub Actions & Release Records:**
-  - Rebrand CI Build: [Run #51524195803](https://github.com/ouddygxwork3-lang/aether-music/actions/runs/51524195803) (`success`, 5m28s)
-  - Release `v1.1.0` CI Build: [Run #51525957648](https://github.com/ouddygxwork3-lang/aether-music/actions/runs/51525957648) (`success`, 5m38s)
-  - Publish Release Workflow: [Run #51526945849](https://github.com/ouddygxwork3-lang/aether-music/actions/runs/51526945849) (`success`)
-  - **Published GitHub Release:** [Rinoto v1.1.0 — Celadon Aurora Theme & Hybrid Logo Kit](https://github.com/ouddygxwork3-lang/aether-music/releases/tag/v1.1.0)
+  - Rebrand CI Build: [Run #51524195803](https://github.com/ouddygxwork3-lang/Rinoto-music/actions/runs/51524195803) (`success`, 5m28s)
+  - Release `v1.1.0` CI Build: [Run #51525957648](https://github.com/ouddygxwork3-lang/Rinoto-music/actions/runs/51525957648) (`success`, 5m38s)
+  - Publish Release Workflow: [Run #51526945849](https://github.com/ouddygxwork3-lang/Rinoto-music/actions/runs/51526945849) (`success`)
+  - **Published GitHub Release:** [Rinoto v1.1.0 — Celadon Aurora Theme & Hybrid Logo Kit](https://github.com/ouddygxwork3-lang/Rinoto-music/releases/tag/v1.1.0)
     - `Aether-v1.1.0-arm64-v8a.apk` (`12,070,722` bytes · SHA-256: `98074deda11f1006b7ddc5a905ab4cb29179354d52b7cace797a2d495a8dc106`)
     - `Aether-v1.1.0-arm64-v8a.apk.sha256`

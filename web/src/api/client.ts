@@ -173,6 +173,12 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(patch),
     }),
+  getState: <T>(key: string) => request<{ value: T | null }>(`/api/state/${key}`),
+  putState: (key: string, value: unknown) =>
+    request<{ value: unknown }>(`/api/state/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ value }),
+    }),
   getApkInfo: () => request<ApkInfoResponse>('/api/apk/info'),
   getApkDownloadUrl: () => buildUrl('/api/apk/download'),
 

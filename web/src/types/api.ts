@@ -222,8 +222,8 @@ export interface ReplayResponse {
   uniqueTracks: number;
   uniqueArtists: number;
   streakDays: number;
-  /** 0-23 in UTC. */
-  topHour: number | null;
+  /** 0-23 in UTC; left out until something was played. */
+  topHour?: number;
   topTracks: Array<{ track: Track; playCount: number; totalMs: number }>;
   topArtists: Array<{
     artist: string;

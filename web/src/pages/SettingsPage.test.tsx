@@ -131,3 +131,12 @@ test.each(['{}', 'null', 'not json', '{"format":"aether-playlist-v1","likes":[{"
     expect(posted('/api/library/likes')).toEqual([]);
   }
 );
+
+test('a server address that the app refuses is explained', async () => {
+  stubAndroidApp();
+  window.AetherNative!.setRemoteServerUrl = () => false;
+  await renderApp(<SettingsPage />, responses);
+  expect(container.querySelector<HTMLInputElement>('input[type="url"]')!.placeholder).toMatch(/^https:/);
+  await clickButton('Save');
+  expect(toasts()).toEqual(['The server address must start with https://']);
+});

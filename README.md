@@ -28,7 +28,7 @@
 
 You need Android 8.0 or newer on a 64-bit ARM phone (`arm64-v8a`), which covers most phones. No server is needed: the app runs its own.
 
-1. On the phone, open the [latest release](https://github.com/ouddygxwork3-lang/aether-music/releases/latest) and download `Aether-v<version>-arm64-v8a.apk` (the Rinoto APK keeps the legacy filename & `app.aethermusic.player` package ID for smooth in-place upgrades).
+1. On the phone, open the [latest release](https://github.com/ouddygxwork3-lang/Rinoto-music/releases/latest) and download `Aether-v<version>-arm64-v8a.apk` (the Rinoto APK keeps the legacy filename & `app.aethermusic.player` package ID for smooth in-place upgrades).
 2. Open the file. If Android asks, allow your browser or file manager to install apps.
 3. Open **Rinoto** and tap **Allow** if Android asks about notifications.
 
@@ -160,7 +160,7 @@ docker run -d --name aether -p 8765:8765 -v aether_data:/data -e AETHER_PASSWORD
 **Compatibility & Release**
 - **Seamless upgrade from Aether v1.0.2:** Android keeps the same package ID (`app.aethermusic.player`) and permanent signing certificate so v1.1.0 installs right over v1.0.2 with zero data loss.
 - **Backward-compatible backups & imports:** Restores both `rinoto-backup-v1` and legacy `aether-backup-v1` JSON backups, accepts `rinoto://track/` and `aether://track/` M3U URIs, and preserves all `AETHER_*` server environment variables.
-- **Full Rebrand & Release Record:** See [`docs/RINOTO_V1.1.0_SUMMARY.md`](docs/RINOTO_V1.1.0_SUMMARY.md) for the complete brand design tokens, 4-tier logo QA metrics, modified-file breakdown, CI runs, and verified [GitHub Release `v1.1.0`](https://github.com/ouddygxwork3-lang/aether-music/releases/tag/v1.1.0) APK checksum.
+- **Full Rebrand & Release Record:** See [`docs/RINOTO_V1.1.0_SUMMARY.md`](docs/RINOTO_V1.1.0_SUMMARY.md) for the complete brand design tokens, 4-tier logo QA metrics, modified-file breakdown, CI runs, and verified [GitHub Release `v1.1.0`](https://github.com/ouddygxwork3-lang/Rinoto-music/releases/tag/v1.1.0) APK checksum.
 
 ### v1.0.2 (versionCode 10002) — Working Media Buttons, Real Backups & LAN Password
 
