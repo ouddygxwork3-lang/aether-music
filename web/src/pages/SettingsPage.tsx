@@ -77,7 +77,7 @@ export const SettingsPage: React.FC = () => {
       showToast(t('settings.remoteServerSaved'), 'success');
       window.setTimeout(() => window.location.reload(), 650);
     } else {
-      showToast('Invalid server URL (must be http:// or https://)', 'error');
+      showToast(t('settings.remoteServerInvalid'), 'error');
     }
   };
 
@@ -458,7 +458,7 @@ export const SettingsPage: React.FC = () => {
                 type="url"
                 value={remoteUrl}
                 onChange={(e) => setRemoteUrl(e.target.value)}
-                placeholder="http://192.168.1.50:8787"
+                placeholder="https://music.example.com"
                 className="flex-1 px-3.5 py-2.5 rounded-[12px] bg-[var(--bg-surface-2)] border border-[var(--border-subtle)] text-sm font-mono outline-none focus:border-[var(--accent)]"
               />
               <button

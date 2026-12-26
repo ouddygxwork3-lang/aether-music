@@ -20,6 +20,8 @@ export const DEFAULT_SETTINGS: AppSettings = {
   eqToneY: 0,
   eqFocused: false,
   eqBalance: 0,
+  eqLimiterEnabled: true,
+  playbackSpeed: 1,
   crossfadeSeconds: 0,
   audioQuality: 'auto',
   liquidGlass: true,
@@ -86,7 +88,6 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       ? window.matchMedia?.('(prefers-color-scheme: dark)').matches ?? true
       : true
   );
-  const [limiterEnabled, setLimiterEnabledState] = useState<boolean>(true);
   const [wasmReady, setWasmReady] = useState<boolean>(isWasmLoaded());
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [serverOnline, setServerOnline] = useState<boolean>(false);
@@ -95,6 +96,7 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const saveTimerRef = useRef<number | null>(null);
   const pendingPatchRef = useRef<Partial<AppSettings>>({});
 
+  const limiterEnabled = settings.eqLimiterEnabled;
   const resolvedTheme: 'dark' | 'light' =
     settings.theme === 'system' ? (systemDark ? 'dark' : 'light') : settings.theme;
 
@@ -183,7 +185,15 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       limiterEnabled,
     });
     audioEngine.setCrossfadeSeconds(settings.crossfadeSeconds);
-  }, [settings.eqEnabled, settings.eqBands, settings.eqBalance, settings.crossfadeSeconds, limiterEnabled]);
+    audioEngine.setPlaybackRate(settings.playbackSpeed);
+  }, [
+    settings.eqEnabled,
+    settings.eqBands,
+    settings.eqBalance,
+    settings.crossfadeSeconds,
+    settings.playbackSpeed,
+    limiterEnabled,
+  ]);
 
   const flushSettings = useCallback((patch: Partial<AppSettings>) => {
     void api.updateSettings(patch).catch(() => undefined);
@@ -222,9 +232,10 @@ export const SettingsProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     [flushSettings]
   );
 
-  const setLimiterEnabled = useCallback((v: boolean) => {
-    setLimiterEnabledState(v);
-  }, []);
+  const setLimiterEnabled = useCallback(
+    (v: boolean) => updateSettings({ eqLimiterEnabled: v }),
+    [updateSettings]
+  );
 
   const t = useCallback(
     (key: TranslationKey) => translate(settings.language, key),

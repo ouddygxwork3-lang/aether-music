@@ -14,7 +14,7 @@ use axum::extract::DefaultBodyLimit;
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::middleware;
 use axum::response::{IntoResponse, Response};
-use axum::routing::{any, delete, get, post, put};
+use axum::routing::{any, delete, get, patch, post, put};
 use axum::{Json, Router};
 use tokio::net::TcpListener;
 use tokio::sync::{oneshot, RwLock};
@@ -131,6 +131,7 @@ pub async fn build_router(state: AppState) -> Router {
         // System, Settings & APK Hub
         .route("/api/health", get(system::health))
         .route("/api/settings", get(system::get_settings).put(system::put_settings))
+        .route("/api/state/{key}", get(system::get_state).put(system::put_state))
         .route("/api/apk/info", get(system::apk_info))
         .route("/api/apk/download", get(system::apk_download))
         // Discovery & Browse
@@ -192,7 +193,7 @@ pub async fn build_router(state: AppState) -> Router {
         )
         .route(
             "/api/library/history/{id}",
-            delete(library::delete_history_entry),
+            patch(library::update_history_entry).delete(library::delete_history_entry),
         )
         .route("/api/library/replay", get(library::get_replay))
         // Local Audio (except upload which has raised body limit)

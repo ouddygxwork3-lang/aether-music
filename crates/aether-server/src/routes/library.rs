@@ -325,6 +325,17 @@ pub struct RecordHistoryResponse {
     pub played_at: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct UpdateHistoryBody {
+    pub played_ms: u64,
+}
+
+#[derive(Debug, Serialize)]
+pub struct UpdatedBoolResponse {
+    pub updated: bool,
+}
+
 #[derive(Debug, Serialize)]
 pub struct DeletedBoolResponse {
     pub deleted: bool,
@@ -357,6 +368,15 @@ pub async fn record_history(
         StatusCode::CREATED,
         Json(RecordHistoryResponse { id, played_at }),
     ))
+}
+
+pub async fn update_history_entry(
+    State(state): State<AppState>,
+    Path(id): Path<i64>,
+    Json(body): Json<UpdateHistoryBody>,
+) -> ApiResult<Json<UpdatedBoolResponse>> {
+    state.core.db.update_history_played_ms(id, body.played_ms)?;
+    Ok(Json(UpdatedBoolResponse { updated: true }))
 }
 
 pub async fn delete_history_entry(

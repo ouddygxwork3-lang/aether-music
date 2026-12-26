@@ -435,7 +435,6 @@ class DualDeckAudioEngine {
     this.lastProgressAt = performance.now();
     this.callbacks.onBufferingChange?.(true);
     deck.src = url;
-    deck.playbackRate = this.playbackRate;
     deck.load();
 
     if (autoPlay) {
@@ -479,7 +478,6 @@ class DualDeckAudioEngine {
     }
 
     toDeck.src = target.url;
-    toDeck.playbackRate = this.playbackRate;
     toDeck.load();
 
     try {
@@ -657,8 +655,11 @@ class DualDeckAudioEngine {
 
   public setPlaybackRate(rate: number) {
     this.playbackRate = Math.max(0.5, Math.min(2.0, rate));
-    this.decks[0].playbackRate = this.playbackRate;
-    this.decks[1].playbackRate = this.playbackRate;
+    for (const deck of this.decks) {
+      deck.playbackRate = this.playbackRate;
+      // load() resets playbackRate to this one.
+      deck.defaultPlaybackRate = this.playbackRate;
+    }
   }
 
   public setCrossfadeSeconds(seconds: number) {

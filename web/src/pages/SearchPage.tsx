@@ -9,6 +9,7 @@ import {
   Globe,
   HardDrive,
   Loader2,
+  ChevronDown,
 } from 'lucide-react';
 import { api, shelfItemToTrack } from '../api/client';
 import type { MoodSection, SearchFilter, SearchResponse, ShelfItem } from '../types/api';
@@ -17,8 +18,13 @@ import { usePlayer } from '../store/PlayerContext';
 import { useLibrary } from '../store/LibraryContext';
 import { TrackRow } from '../components/TrackRow';
 import { ArtworkImage } from '../components/ArtworkImage';
+import { cachedRecentSearches, loadRecentSearches, saveRecentSearches } from '../lib/recentSearches';
 
-const RECENT_KEY = 'aether.recent_searches.v1';
+/** `more` without what `shown` already has. */
+function addNew<T>(shown: T[], more: T[], id: (item: T) => string | null): T[] {
+  const seen = new Set(shown.map(id));
+  return [...shown, ...more.filter((item) => !seen.has(id(item)))];
+}
 
 const FILTER_OPTIONS: Array<{ key: SearchFilter; labelKey: 'search.filter.all' | 'search.filter.songs' | 'search.filter.videos' | 'search.filter.albums' | 'search.filter.artists' | 'search.filter.playlists' }> = [
   { key: 'all', labelKey: 'search.filter.all' },
@@ -43,16 +49,16 @@ export const SearchPage: React.FC = () => {
   const [results, setResults] = useState<SearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [moodSections, setMoodSections] = useState<MoodSection[]>([]);
-  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
-    try {
-      const raw = localStorage.getItem(RECENT_KEY);
-      return raw ? (JSON.parse(raw) as string[]) : [];
-    } catch {
-      return [];
-    }
-  });
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [recentSearches, setRecentSearches] = useState<string[]>(cachedRecentSearches);
 
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    void loadRecentSearches().then((saved) =>
+      setRecentSearches((shown) => (shown.length > 0 ? shown : saved))
+    );
+  }, []);
 
   useEffect(() => {
     void api
@@ -83,15 +89,9 @@ export const SearchPage: React.FC = () => {
       return;
     }
     setShowSuggestions(false);
-    setRecentSearches((prev) => {
-      const next = [trimmed, ...prev.filter((item) => item !== trimmed)].slice(0, 8);
-      try {
-        localStorage.setItem(RECENT_KEY, JSON.stringify(next));
-      } catch {
-        // ignore
-      }
-      return next;
-    });
+    const recent = [trimmed, ...recentSearches.filter((item) => item !== trimmed)].slice(0, 8);
+    setRecentSearches(recent);
+    saveRecentSearches(recent);
 
     if (source === 'local') return;
 
@@ -103,6 +103,30 @@ export const SearchPage: React.FC = () => {
       setResults(null);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const loadMore = async () => {
+    if (!results?.continuation || loadingMore) return;
+    setLoadingMore(true);
+    try {
+      const more = await api.search(results.query, filter, results.continuation);
+      setResults((shown) =>
+        shown === results
+          ? {
+              ...shown,
+              tracks: addNew(shown.tracks, more.tracks, (track) => track.videoId),
+              albums: addNew(shown.albums, more.albums, (item) => item.browseId),
+              artists: addNew(shown.artists, more.artists, (item) => item.browseId),
+              playlists: addNew(shown.playlists, more.playlists, (item) => item.browseId),
+              continuation: more.continuation,
+            }
+          : shown // another search replaced it meanwhile
+      );
+    } catch {
+      // the button stays, to try again
+    } finally {
+      setLoadingMore(false);
     }
   };
 
@@ -378,6 +402,20 @@ export const SearchPage: React.FC = () => {
           {renderShelfRow(t('search.filter.artists'), results.artists, true)}
           {renderShelfRow(t('search.filter.playlists'), results.playlists)}
 
+          {results.continuation && (
+            <div className="flex justify-center">
+              <button
+                type="button"
+                disabled={loadingMore}
+                onClick={() => void loadMore()}
+                className="inline-flex items-center gap-2 px-6 py-2.5 rounded-full glass-surface text-sm font-bold"
+              >
+                <ChevronDown className="w-4 h-4" />
+                <span>{loadingMore ? t('common.loading') : t('home.loadMore')}</span>
+              </button>
+            </div>
+          )}
+
           {!results.topResult &&
             results.tracks.length === 0 &&
             results.albums.length === 0 &&
@@ -402,7 +440,7 @@ export const SearchPage: React.FC = () => {
                   type="button"
                   onClick={() => {
                     setRecentSearches([]);
-                    localStorage.removeItem(RECENT_KEY);
+                    saveRecentSearches([]);
                   }}
                   className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)]"
                 >

@@ -2,11 +2,11 @@
 .SYNOPSIS
     One-click script to create a GitHub repository for Aether, push `main`, and trigger GitHub Actions CI.
 .EXAMPLE
-    .\scripts\publish-github.ps1 -RepoName aether-music -Visibility public
+    .\scripts\publish-github.ps1 -RepoName Rinoto-music -Visibility public
 #>
 
 param(
-    [string]$RepoName = "aether-music",
+    [string]$RepoName = "Rinoto-music",
     [ValidateSet("public", "private")]
     [string]$Visibility = "public"
 )

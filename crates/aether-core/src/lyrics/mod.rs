@@ -21,7 +21,7 @@ impl LyricsService {
             .user_agent(concat!(
                 "Rinoto/",
                 env!("CARGO_PKG_VERSION"),
-                " (https://github.com/ouddygxwork3-lang/aether-music)"
+                " (https://github.com/ouddygxwork3-lang/Rinoto-music)"
             ))
             .timeout(std::time::Duration::from_secs(12))
             .connect_timeout(std::time::Duration::from_secs(5))

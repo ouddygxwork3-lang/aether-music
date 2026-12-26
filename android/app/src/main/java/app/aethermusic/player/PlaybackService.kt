@@ -569,19 +569,6 @@ class PlaybackService : Service() {
         }
     }
 
-    private fun isAllowedArtworkUrl(rawUrl: String): Boolean {
-        val origin = ServerPrefs.extractOrigin(rawUrl) ?: return false
-        val localPort = PlaybackBridge.localServerPort
-        if (localPort in 1..65535 && origin == "http://127.0.0.1:$localPort") {
-            return true
-        }
-        val remoteOrigin = PlaybackBridge.activeRemoteOrigin
-        if (remoteOrigin != null && origin == remoteOrigin) {
-            return true
-        }
-        return origin.startsWith("https://")
-    }
-
     private fun downloadArtworkBitmap(rawUrl: String): Bitmap? {
         var conn: HttpURLConnection? = null
         return try {
@@ -689,6 +676,11 @@ class PlaybackService : Service() {
         private const val MAX_ARTWORK_BYTES = 5 * 1024 * 1024
         private const val MAX_ARTWORK_DIM = 512
 
+        // Keep in step with is_allowed_artwork_host in crates/aether-core/src/security.rs.
+        private val ARTWORK_HOSTS = setOf("img.youtube.com", "music.youtube.com") +
+            (1..5).map { "is$it-ssl.mzstatic.com" }
+        private val ARTWORK_HOST_SUFFIXES = listOf(".googleusercontent.com", ".ytimg.com", ".ggpht.com")
+
         private const val REQ_OPEN_APP = 10
         private const val REQ_PREV = 11
         private const val REQ_PLAY_PAUSE = 12
@@ -712,6 +704,20 @@ class PlaybackService : Service() {
         @Volatile
         var isForegroundActive: Boolean = false
             private set
+
+        internal fun isAllowedArtworkUrl(rawUrl: String): Boolean {
+            val origin = ServerPrefs.extractOrigin(rawUrl) ?: return false
+            val localPort = PlaybackBridge.localServerPort
+            if (localPort in 1..65535 && origin == "http://127.0.0.1:$localPort") {
+                return true
+            }
+            if (origin == PlaybackBridge.activeRemoteOrigin) {
+                return true
+            }
+            if (!origin.startsWith("https://") || !origin.endsWith(":443")) return false
+            val host = origin.removePrefix("https://").removeSuffix(":443")
+            return host in ARTWORK_HOSTS || ARTWORK_HOST_SUFFIXES.any { host.endsWith(it) }
+        }
 
         fun isCurrentlyPlaying(): Boolean = PlaybackBridge.latestPlaybackState.isPlaying
 

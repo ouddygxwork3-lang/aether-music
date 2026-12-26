@@ -17,13 +17,13 @@ import { useSettings } from '../store/SettingsContext';
 import { usePlayer } from '../store/PlayerContext';
 import { useLibrary } from '../store/LibraryContext';
 import { ArtworkImage } from '../components/ArtworkImage';
-import { formatMinutes } from '../lib/format';
+import { formatMinutes, formatUtcHour } from '../lib/format';
 import { saveFile } from '../lib/saveFile';
 
 type Period = 'all' | 'year' | 'month';
 
 export const ReplayPage: React.FC = () => {
-  const { t } = useSettings();
+  const { settings, t } = useSettings();
   const { playTrack } = usePlayer();
   const { showToast } = useLibrary();
 
@@ -276,6 +276,13 @@ export const ReplayPage: React.FC = () => {
               </p>
             </div>
           </div>
+
+          {data.topHour !== undefined && (
+            <p className="flex items-center gap-2 text-sm font-semibold text-[var(--text-secondary)]">
+              <Clock className="w-4 h-4 text-[var(--accent)]" />
+              {t('replay.topHour').replace('{time}', formatUtcHour(data.topHour, settings.language))}
+            </p>
+          )}
 
           {/* Top Tracks & Top Artists */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">

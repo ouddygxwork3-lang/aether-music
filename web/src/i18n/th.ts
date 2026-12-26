@@ -68,6 +68,8 @@ export const th: Record<TranslationKey, string> = {
   'library.emptyPlaylists': 'สร้างเพลย์ลิสต์แรกของคุณ หรือนำเข้าไฟล์ JSON / M3U8',
   'library.emptyHistory': 'ประวัติการฟังจะถูกบันทึกไว้ในเครื่องของคุณอย่างเป็นส่วนตัว',
   'library.clearHistory': 'ล้างประวัติ',
+  'library.removeFromHistory': 'ลบออกจากประวัติ',
+  'library.removeFromHistoryFailed': 'ลบออกจากประวัติไม่สำเร็จ',
   'library.playlistName': 'ชื่อเพลย์ลิสต์',
   'library.playlistDesc': 'คำอธิบาย (ไม่บังคับ)',
   'library.rename': 'เปลี่ยนชื่อเพลย์ลิสต์',
@@ -122,10 +124,10 @@ export const th: Record<TranslationKey, string> = {
 
   // Local Files
   'local.title': 'เพลงในเครื่อง',
-  'local.uploadPrompt': 'ลากไฟล์ MP3, FLAC, WAV, OGG หรือ M4A มาวางที่นี่',
+  'local.uploadPrompt': 'ลากไฟล์ MP3, FLAC, WAV, OGG, OPUS หรือ M4A มาวางที่นี่',
   'local.selectFiles': 'เลือกไฟล์เสียง',
   'local.uploading': 'กำลังอ่านเมตาดาต้าและภาพปก…',
-  'local.supported': 'รองรับไฟล์เสียงคุณภาพสูง: MP3, FLAC, WAV, OGG, M4A · สูงสุด 150 MB ต่อไฟล์',
+  'local.supported': 'รองรับไฟล์เสียงคุณภาพสูง: MP3, FLAC, WAV, OGG, OPUS, M4A · สูงสุด 150 MB ต่อไฟล์',
   'local.empty': 'ยังไม่ได้อัปโหลดไฟล์เพลงในเครื่อง',
 
   // Replay Stories
@@ -139,6 +141,7 @@ export const th: Record<TranslationKey, string> = {
   'replay.uniqueTracks': 'เพลงที่ไม่ซ้ำ',
   'replay.uniqueArtists': 'ศิลปินที่ไม่ซ้ำ',
   'replay.streak': 'วันต่อเนื่อง',
+  'replay.topHour': 'ฟังบ่อยที่สุดช่วง {time} น.',
   'replay.topTracks': 'เพลงยอดนิยม',
   'replay.topArtists': 'ศิลปินยอดนิยม',
   'replay.monthly': 'จังหวะการฟังรายเดือน',
@@ -173,6 +176,7 @@ export const th: Record<TranslationKey, string> = {
   'settings.server': 'การเชื่อมต่อเซิร์ฟเวอร์',
   'settings.remoteServer': 'เซิร์ฟเวอร์ระยะไกล',
   'settings.remoteServerHint': 'เว้นว่างไว้เพื่อใช้เอนจิน Rust ในเครื่อง (127.0.0.1)',
+  'settings.remoteServerInvalid': 'ที่อยู่เซิร์ฟเวอร์ต้องขึ้นต้นด้วย https://',
   'settings.remoteServerSaved': 'บันทึกเซิร์ฟเวอร์แล้ว กำลังโหลดใหม่…',
   'settings.serverOnline': 'เชื่อมต่อแล้ว',
   'settings.serverOffline': 'ออฟไลน์',

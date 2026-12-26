@@ -28,7 +28,7 @@
 
 You need Android 8.0 or newer on a 64-bit ARM phone (`arm64-v8a`), which covers most phones. No server is needed: the app runs its own.
 
-1. On the phone, open the [latest release](https://github.com/ouddygxwork3-lang/aether-music/releases/latest) and download `Aether-v<version>-arm64-v8a.apk` (the Rinoto APK keeps the legacy filename & `app.aethermusic.player` package ID for smooth in-place upgrades).
+1. On the phone, open the [latest release](https://github.com/ouddygxwork3-lang/Rinoto-music/releases/latest) and download `Aether-v<version>-arm64-v8a.apk` (the Rinoto APK keeps the legacy filename & `app.aethermusic.player` package ID for smooth in-place upgrades).
 2. Open the file. If Android asks, allow your browser or file manager to install apps.
 3. Open **Rinoto** and tap **Allow** if Android asks about notifications.
 
@@ -144,6 +144,27 @@ docker run -d --name aether -p 8765:8765 -v aether_data:/data -e AETHER_PASSWORD
 
 ## Changelog
 
+### v1.1.2 (versionCode 10102) — Honest Replay & Settings That Stay
+
+**Playback**
+- **Replay counts the time you really listened.** Before, any song played for 12 seconds counted at its full length. Plays from older versions keep the time they were saved with.
+- **The playback speed and the limiter switch are remembered** after a restart, and the speed no longer goes back to 1x at every new song.
+- **The quality badge shows the right song after a crossfade.**
+- **Radio no longer lists a song twice**, once as audio and once as its music video.
+- With shuffle on, the end of a song no longer looks up a new random song four times a second.
+
+**Search & Library**
+- **Recent searches survive a restart** of the Android app.
+- Search has a **Load more** button, and a single song can be removed from the history through its menu.
+- Replay shows the hour of the day you listen most.
+- The file pickers offer `.opus` files, which the server already accepted.
+- A cover that failed to load no longer leaves the next song without one.
+
+**Android**
+- **A remote server address must start with `https://`.** Android always blocked `http://` addresses outside the phone, but the app saved them anyway. One saved before is ignored, and the app uses its own engine.
+- The notification loads covers only from your own server and the same hosts that the server allows.
+- **Updating:** install over v1.0.0 or v1.0.2 to v1.1.1; nothing is lost. From v1.0.1, follow [Updating to v1.0.2 on Android](#updating-to-v102-on-android) first.
+
 ### v1.1.1 (versionCode 10101) — Readable Buttons on Bright Accents
 
 - **Button text on the amber, emerald and cyan accents is now dark instead of white.** White had a contrast of only about 2:1 there; it is now at least 7:1 in the dark and light themes. The other accents look the same as before.
@@ -160,7 +181,7 @@ docker run -d --name aether -p 8765:8765 -v aether_data:/data -e AETHER_PASSWORD
 **Compatibility & Release**
 - **Seamless upgrade from Aether v1.0.2:** Android keeps the same package ID (`app.aethermusic.player`) and permanent signing certificate so v1.1.0 installs right over v1.0.2 with zero data loss.
 - **Backward-compatible backups & imports:** Restores both `rinoto-backup-v1` and legacy `aether-backup-v1` JSON backups, accepts `rinoto://track/` and `aether://track/` M3U URIs, and preserves all `AETHER_*` server environment variables.
-- **Full Rebrand & Release Record:** See [`docs/RINOTO_V1.1.0_SUMMARY.md`](docs/RINOTO_V1.1.0_SUMMARY.md) for the complete brand design tokens, 4-tier logo QA metrics, modified-file breakdown, CI runs, and verified [GitHub Release `v1.1.0`](https://github.com/ouddygxwork3-lang/aether-music/releases/tag/v1.1.0) APK checksum.
+- **Full Rebrand & Release Record:** See [`docs/RINOTO_V1.1.0_SUMMARY.md`](docs/RINOTO_V1.1.0_SUMMARY.md) for the complete brand design tokens, 4-tier logo QA metrics, modified-file breakdown, CI runs, and verified [GitHub Release `v1.1.0`](https://github.com/ouddygxwork3-lang/Rinoto-music/releases/tag/v1.1.0) APK checksum.
 
 ### v1.0.2 (versionCode 10002) — Working Media Buttons, Real Backups & LAN Password
 

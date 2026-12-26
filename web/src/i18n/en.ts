@@ -66,6 +66,8 @@ export const en = {
   'library.emptyPlaylists': 'Create your first playlist or import JSON / M3U8.',
   'library.emptyHistory': 'Tracks you play will be logged privately on your device.',
   'library.clearHistory': 'Clear History',
+  'library.removeFromHistory': 'Remove from History',
+  'library.removeFromHistoryFailed': 'Could not remove it from the history',
   'library.playlistName': 'Playlist name',
   'library.playlistDesc': 'Description (optional)',
   'library.rename': 'Rename Playlist',
@@ -120,10 +122,10 @@ export const en = {
 
   // Local Files
   'local.title': 'Local Music',
-  'local.uploadPrompt': 'Drop MP3, FLAC, WAV, OGG, or M4A files here',
+  'local.uploadPrompt': 'Drop MP3, FLAC, WAV, OGG, OPUS, or M4A files here',
   'local.selectFiles': 'Choose Audio Files',
   'local.uploading': 'Extracting metadata & artwork…',
-  'local.supported': 'Lossless & compressed: MP3, FLAC, WAV, OGG, M4A · Up to 150 MB per file',
+  'local.supported': 'Lossless & compressed: MP3, FLAC, WAV, OGG, OPUS, M4A · Up to 150 MB per file',
   'local.empty': 'No local audio tracks uploaded yet.',
 
   // Replay Stories
@@ -137,6 +139,7 @@ export const en = {
   'replay.uniqueTracks': 'Unique Tracks',
   'replay.uniqueArtists': 'Unique Artists',
   'replay.streak': 'Day Streak',
+  'replay.topHour': 'Most active around {time}',
   'replay.topTracks': 'Top Tracks',
   'replay.topArtists': 'Top Artists',
   'replay.monthly': 'Monthly Listening Rhythm',
@@ -171,6 +174,7 @@ export const en = {
   'settings.server': 'Server Connection',
   'settings.remoteServer': 'Remote Server URL',
   'settings.remoteServerHint': 'Leave empty to use the built-in loopback Rust engine (127.0.0.1).',
+  'settings.remoteServerInvalid': 'The server address must start with https://',
   'settings.remoteServerSaved': 'Server URL saved. Reloading…',
   'settings.serverOnline': 'Connected',
   'settings.serverOffline': 'Offline',

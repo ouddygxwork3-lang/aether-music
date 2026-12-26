@@ -173,6 +173,12 @@ export const api = {
       method: 'PUT',
       body: JSON.stringify(patch),
     }),
+  getState: <T>(key: string) => request<{ value: T | null }>(`/api/state/${key}`),
+  putState: (key: string, value: unknown) =>
+    request<{ value: unknown }>(`/api/state/${key}`, {
+      method: 'PUT',
+      body: JSON.stringify({ value }),
+    }),
   getApkInfo: () => request<ApkInfoResponse>('/api/apk/info'),
   getApkDownloadUrl: () => buildUrl('/api/apk/download'),
 
@@ -295,6 +301,11 @@ export const api = {
     request<{ id: number; playedAt: string }>('/api/library/history', {
       method: 'POST',
       body: JSON.stringify({ track, playedMs: Math.round(playedMs) }),
+    }),
+  updateHistoryEntry: (id: number, playedMs: number) =>
+    request<{ updated: true }>(`/api/library/history/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify({ playedMs }),
     }),
   deleteHistoryEntry: (id: number) =>
     request<{ deleted: true }>(`/api/library/history/${id}`, { method: 'DELETE' }),

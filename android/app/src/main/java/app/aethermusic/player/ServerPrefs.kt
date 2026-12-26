@@ -16,7 +16,8 @@ internal object ServerPrefs {
 
     fun getRemoteServerUrl(context: Context): String {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        return prefs.getString(KEY_REMOTE_SERVER_URL, "")?.trim().orEmpty()
+        // Older versions saved http:// addresses, which Android then refused to open.
+        return normalizeAndValidateUrl(prefs.getString(KEY_REMOTE_SERVER_URL, "").orEmpty()).orEmpty()
     }
 
     /**
@@ -47,8 +48,9 @@ internal object ServerPrefs {
     }
 
     /**
-     * Normalizes an http(s) remote server URL and rejects credentials, non-http(s) schemes,
-     * whitespace/control chars, or invalid ports.
+     * Normalizes an https remote server URL and rejects credentials, other schemes,
+     * whitespace/control chars, or invalid ports. Plain http is only for this phone itself:
+     * `network_security_config.xml` blocks it everywhere else.
      */
     fun normalizeAndValidateUrl(raw: String): String? {
         val trimmed = raw.trim()
@@ -69,6 +71,7 @@ internal object ServerPrefs {
 
         val host = uri.host?.trim()?.lowercase(Locale.ROOT) ?: return null
         if (host.isEmpty()) return null
+        if (scheme == "http" && host != "127.0.0.1" && host != "localhost") return null
 
         val port = uri.port
         if (port != -1 && (port !in 1..65535)) return null

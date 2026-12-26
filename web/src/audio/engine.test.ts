@@ -100,3 +100,11 @@ test('reports a stall after 12s without progress', async () => {
   await vi.advanceTimersByTimeAsync(1);
   expect(onStall).toHaveBeenCalledTimes(1);
 });
+
+test('the playback speed stays on for the next song', async () => {
+  engine.setPlaybackRate(1.5);
+  await engine.loadAndPlay('/a');
+  expect(deck('/a').playbackRate).toBe(1.5);
+  await engine.loadAndPlay('/b');
+  expect(deck('/b').playbackRate).toBe(1.5);
+});
