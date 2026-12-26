@@ -8,11 +8,12 @@ use aether_core::models::{
 use aether_core::security::sanitize_download_filename;
 use aether_core::stream::open_local_range_stream;
 use axum::body::Body;
-use axum::extract::State;
+use axum::extract::{Path, State};
 use axum::http::{header, HeaderValue, StatusCode};
 use axum::response::Response;
 use axum::Json;
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
 
 use crate::{detect_lan_ip, ApiResult, AppState, CachedApkMeta};
@@ -63,6 +64,40 @@ pub async fn put_settings(
 ) -> ApiResult<Json<AppSettings>> {
     let updated = state.core.db.update_settings(patch)?;
     Ok(Json(updated))
+}
+
+/// What `/api/state/{key}` stores. The Android app keeps it here because its engine gets a new port,
+/// and with it an empty `localStorage`, at every launch.
+const STATE_KEYS: [&str; 1] = ["recent_searches"];
+
+#[derive(Debug, Serialize, Deserialize)]
+pub struct StateValue {
+    pub value: serde_json::Value,
+}
+
+fn known_state_key(key: &str) -> ApiResult<&str> {
+    if STATE_KEYS.contains(&key) {
+        Ok(key)
+    } else {
+        Err(AppError::NotFound("Unknown state key".into()).into())
+    }
+}
+
+pub async fn get_state(
+    State(state): State<AppState>,
+    Path(key): Path<String>,
+) -> ApiResult<Json<StateValue>> {
+    let value = state.core.db.get_ui_state(known_state_key(&key)?)?;
+    Ok(Json(StateValue { value }))
+}
+
+pub async fn put_state(
+    State(state): State<AppState>,
+    Path(key): Path<String>,
+    Json(body): Json<StateValue>,
+) -> ApiResult<Json<StateValue>> {
+    state.core.db.set_ui_state(known_state_key(&key)?, &body.value)?;
+    Ok(Json(body))
 }
 
 pub async fn apk_info(State(state): State<AppState>) -> ApiResult<Json<ApkInfoResponse>> {

@@ -733,6 +733,19 @@ impl Database {
         Ok((id, now))
     }
 
+    /// Replaces the listening time of an entry, which is first saved while its song still plays.
+    pub fn update_history_played_ms(&self, id: i64, played_ms: u64) -> Result<()> {
+        let conn = self.lock()?;
+        let changed = conn.execute(
+            "UPDATE history SET played_ms = ?2 WHERE id = ?1",
+            params![id, played_ms as i64],
+        )?;
+        if changed == 0 {
+            return Err(AppError::NotFound("History entry not found".into()));
+        }
+        Ok(())
+    }
+
     pub fn delete_history_entry(&self, id: i64) -> Result<()> {
         let conn = self.lock()?;
         conn.execute("DELETE FROM history WHERE id = ?1", params![id])?;
@@ -1082,6 +1095,34 @@ impl Database {
     }
 
     // -------------------------------------------------------------------------
+    // UI state
+    // -------------------------------------------------------------------------
+
+    pub fn get_ui_state(&self, key: &str) -> Result<serde_json::Value> {
+        let conn = self.lock()?;
+        let raw: Option<String> = conn
+            .query_row(
+                "SELECT value_json FROM settings WHERE key = 'state.' || ?1",
+                params![key],
+                |row| row.get(0),
+            )
+            .optional()?;
+        Ok(raw
+            .and_then(|json| serde_json::from_str(&json).ok())
+            .unwrap_or_default())
+    }
+
+    pub fn set_ui_state(&self, key: &str, value: &serde_json::Value) -> Result<()> {
+        let conn = self.lock()?;
+        conn.execute(
+            "INSERT INTO settings (key, value_json) VALUES ('state.' || ?1, ?2)
+             ON CONFLICT(key) DO UPDATE SET value_json = excluded.value_json",
+            params![key, value.to_string()],
+        )?;
+        Ok(())
+    }
+
+    // -------------------------------------------------------------------------
     // Lyrics & Translation Cache
     // -------------------------------------------------------------------------
 
@@ -1385,6 +1426,17 @@ mod tests {
         assert_eq!(replay.streak_days, 1);
         assert_eq!(replay.top_tracks[0].track.video_id, "dQw4w9WgXcQ");
         assert_eq!(replay.top_tracks[0].play_count, 2);
+
+        // A song that was skipped after 15 s counts as 15 s
+        let (id, _) = db.record_history(&t2, 12_000).unwrap();
+        db.update_history_played_ms(id, 15_000).unwrap();
+        let replay = db.compute_replay("all").unwrap();
+        assert_eq!(replay.total_plays, 4);
+        assert_eq!(replay.total_listening_ms, 525_000);
+        assert!(matches!(
+            db.update_history_played_ms(id + 1, 15_000),
+            Err(AppError::NotFound(_))
+        ));
 
         // Settings defaults, persistence & clamping
         let defaults = db.get_settings().unwrap();

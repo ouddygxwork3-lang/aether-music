@@ -1116,45 +1116,60 @@ pub fn parse_browse(root: &Value, browse_id: &str) -> BrowseResponse {
 
 pub fn parse_next_radio(root: &Value, seed_video_id: &str) -> Vec<Track> {
     let mut tracks = Vec::new();
-    let mut seen = HashSet::new();
-    seen.insert(seed_video_id.to_string());
-
-    walk_value(root, &mut |node| {
-        // Handle playlistPanelVideoWrapperRenderer preferring audio-only (ATV) counterpart
-        if let Some(wrapper) = node.get("playlistPanelVideoWrapperRenderer") {
-            let primary = wrapper.pointer("/primaryRenderer/playlistPanelVideoRenderer");
-            let counterpart = wrapper
-                .pointer("/counterpart/0/counterpartRenderer/playlistPanelVideoRenderer");
-            let chosen = match (primary, counterpart) {
-                (Some(p), Some(c)) => {
-                    let c_is_atv = c
-                        .pointer("/navigationEndpoint/watchEndpoint/watchEndpointMusicSupportedConfigs/watchEndpointMusicConfig/musicVideoType")
-                        .and_then(|v| v.as_str())
-                        == Some("MUSIC_VIDEO_TYPE_ATV");
-                    if c_is_atv { c } else { p }
-                }
-                (Some(p), None) => p,
-                (None, Some(c)) => c,
-                (None, None) => return,
-            };
-            if let Some(t) = parse_playlist_panel_video(chosen) {
-                if seen.insert(t.video_id.clone()) {
-                    tracks.push(t);
-                }
-            }
-            return;
-        }
-
-        if let Some(panel) = node.get("playlistPanelVideoRenderer") {
-            if let Some(t) = parse_playlist_panel_video(panel) {
-                if seen.insert(t.video_id.clone()) {
-                    tracks.push(t);
-                }
-            }
-        }
-    });
-
+    let mut seen = HashSet::from([seed_video_id.to_string()]);
+    collect_radio_tracks(root, &mut seen, &mut tracks);
     tracks
+}
+
+/// Unlike `walk_value`, does not descend into a wrapper: it holds two versions of one song.
+fn collect_radio_tracks(node: &Value, seen: &mut HashSet<String>, tracks: &mut Vec<Track>) {
+    if let Some(wrapper) = node.get("playlistPanelVideoWrapperRenderer") {
+        let primary = wrapper
+            .pointer("/primaryRenderer/playlistPanelVideoRenderer")
+            .and_then(parse_playlist_panel_video);
+        let counterpart_panel =
+            wrapper.pointer("/counterpart/0/counterpartRenderer/playlistPanelVideoRenderer");
+        let counterpart = counterpart_panel.and_then(parse_playlist_panel_video);
+        // Prefer the audio-only version.
+        let counterpart_is_audio = counterpart_panel
+            .and_then(|panel| panel.get("navigationEndpoint"))
+            .and_then(video_type_of_watch)
+            == Some("MUSIC_VIDEO_TYPE_ATV");
+
+        let ids: Vec<String> = [&primary, &counterpart]
+            .into_iter()
+            .flatten()
+            .map(|t| t.video_id.clone())
+            .collect();
+        if !ids.iter().any(|id| seen.contains(id)) {
+            tracks.extend(if counterpart_is_audio {
+                counterpart.or(primary)
+            } else {
+                primary.or(counterpart)
+            });
+        }
+        seen.extend(ids);
+        return;
+    }
+
+    if let Some(panel) = node.get("playlistPanelVideoRenderer") {
+        if let Some(t) = parse_playlist_panel_video(panel) {
+            if seen.insert(t.video_id.clone()) {
+                tracks.push(t);
+            }
+        }
+        return;
+    }
+
+    match node {
+        Value::Object(map) => map
+            .values()
+            .for_each(|v| collect_radio_tracks(v, seen, tracks)),
+        Value::Array(items) => items
+            .iter()
+            .for_each(|v| collect_radio_tracks(v, seen, tracks)),
+        _ => {}
+    }
 }
 
 fn parse_playlist_panel_video(panel: &Value) -> Option<Track> {
@@ -1314,4 +1329,53 @@ pub fn parse_track_from_player(root: &Value, video_id: &str) -> Option<Track> {
         bitrate_kbps: None,
         format: None,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    fn panel(video_id: &str, video_type: &str) -> Value {
+        json!({ "playlistPanelVideoRenderer": {
+            "videoId": video_id,
+            "title": { "runs": [{ "text": "Song" }] },
+            "longBylineText": { "runs": [{ "text": "Artist" }] },
+            "lengthText": { "runs": [{ "text": "3:30" }] },
+            "navigationEndpoint": { "watchEndpoint": { "watchEndpointMusicSupportedConfigs": {
+                "watchEndpointMusicConfig": { "musicVideoType": video_type }
+            } } }
+        } })
+    }
+
+    fn radio_ids(contents: Value) -> Vec<String> {
+        let root = json!({ "contents": { "playlistPanelRenderer": { "contents": contents } } });
+        parse_next_radio(&root, "seedseedsee")
+            .into_iter()
+            .map(|t| t.video_id)
+            .collect()
+    }
+
+    #[test]
+    fn radio_lists_a_song_with_a_music_video_once() {
+        let wrapper = json!({ "playlistPanelVideoWrapperRenderer": {
+            "primaryRenderer": panel("omvomvomvom", "MUSIC_VIDEO_TYPE_OMV"),
+            "counterpart": [{ "counterpartRenderer": panel("atvatvatvat", "MUSIC_VIDEO_TYPE_ATV") }]
+        } });
+        let ids = radio_ids(json!([
+            panel("seedseedsee", "MUSIC_VIDEO_TYPE_ATV"),
+            wrapper,
+            panel("plainplainp", "MUSIC_VIDEO_TYPE_ATV"),
+        ]));
+        assert_eq!(ids, ["atvatvatvat", "plainplainp"]);
+    }
+
+    #[test]
+    fn radio_skips_the_other_version_of_the_seed() {
+        let wrapper = json!({ "playlistPanelVideoWrapperRenderer": {
+            "primaryRenderer": panel("seedseedsee", "MUSIC_VIDEO_TYPE_OMV"),
+            "counterpart": [{ "counterpartRenderer": panel("atvatvatvat", "MUSIC_VIDEO_TYPE_ATV") }]
+        } });
+        assert!(radio_ids(json!([wrapper])).is_empty());
+    }
 }
